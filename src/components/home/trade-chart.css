@@ -1,5 +1,5 @@
-.trade-section{--trade-export:#2379c0;--trade-import:#098d80;--trade-balance:#99670e;--trade-range-fill:#2379c020}
-.dark .trade-section{--trade-export:#53a9f5;--trade-import:#25c7b7;--trade-balance:#e8b45b;--trade-range-fill:#53a9f526}
+.trade-section{--trade-export:#0b74c4;--trade-import:#1d4ed8;--trade-balance:#b06210;--trade-range-fill:#0ea5e922}
+.dark .trade-section{--trade-export:#58c1fa;--trade-import:#78a8ff;--trade-balance:#f5b74f;--trade-range-fill:#38bdf826}
 .trade-heading>p:not(.eyebrow){color:var(--muted-foreground)}
 .trade-line-card{margin-top:24px;border:1px solid var(--border);background:var(--card);border-radius:16px;overflow:hidden;position:relative}
 .trade-line-toolbar{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:20px 24px 14px;border-bottom:1px solid color-mix(in srgb,var(--border) 65%,transparent)}
@@ -38,7 +38,7 @@
 .trade-api-source a{display:inline-flex;align-items:center;gap:2px;color:var(--ocean-link)}
 .trade-api-source a:hover{text-decoration:underline;text-underline-offset:3px}
 .trade-expanded-dialog{position:fixed;inset:16px;width:calc(100vw - 32px);max-width:none;max-height:calc(100dvh - 32px);margin:auto;border:1px solid var(--border);padding:0;border-radius:16px;background:var(--card);color:var(--foreground);overflow:auto}
-.trade-expanded-dialog::backdrop{background:#020813c9;backdrop-filter:blur(6px)}
+.trade-expanded-dialog::backdrop{background:#08111ccc;backdrop-filter:blur(6px)}
 .trade-expanded-dialog .trade-line-card{margin:0;border:0;border-radius:0}
 .trade-expanded-dialog .trade-plot,.trade-expanded-dialog .trade-plot-loading{--chart-loading-height:calc(100dvh - 360px);height:calc(100dvh - 360px);min-height:280px}
 @media(max-width:800px){.trade-line-toolbar{gap:12px}.trade-range-selectors{gap:10px}.trade-range-selectors label{flex-direction:column;align-items:flex-start;gap:5px}.trade-range-selectors label>span{display:none}}

@@ -216,21 +216,6 @@ Rà soát giao diện 16/10/2026: token màu cảng dùng chung ở `src/lib/por
 
 Brand highlight cập nhật 17/10/2026: xanh biển sâu thiên xanh dương. Hai theme dùng primary #1E5AA8, hover #276FC1, chữ nút #FFFFFF và focus #4B91E2. Link/highlight dark #74B3FF, light #245FA5; nền chọn nhẹ dark #74B3FF1A, light #EDF4FF. Nút, tab, hover, focus, logo và marker bản đồ đọc token chung. Giữ nguyên nền/gradient trang, card và màu dữ liệu biểu đồ.
 
-### CDN — lượt tàu container cập Tiên Sa
-
-Nguồn [Cảng Đà Nẵng](https://danangport.com/tra-cuu-tau-container/) cung cấp ATB, cầu bến, hãng tàu, chuyến và TEU thực tế cho tàu container. Crawler chỉ gắn Tiên Sa cho các mã cầu đã xác minh; mã lạ lưu riêng để kiểm tra. DWT không phải sản lượng hàng hóa. TEU từ lượt tàu là thông tin khai thác, không phải sức chở tàu.
-
-- `npm run db:migrate` tạo bảng CDN và view tổng hợp theo tháng ATB (giờ Việt Nam).
-- `npm run cdn:backfill` lấy lịch sử từ 01/01/2026 đến hiện tại, có thể chạy lại. Nguồn lọc tháng rời bến nên cần đồng bộ các tháng sau để bổ sung lượt cập qua ranh giới tháng.
-- Cron `/api/cron/cdn-arrivals` xác thực bằng `CRON_SECRET`, cấu hình 00:00 UTC (07:00–07:59 Việt Nam trên Vercel Hobby). Cron cần deploy lên Vercel để hoạt động.
-- IMO và DWT: tra Wikidata miễn phí độc lập với giá trị DWT trùng tên từ Hải Phòng. Tất cả chỉ là ứng viên; admin phải kiểm tra và xác nhận từng lượt vì trùng tên không chứng minh cùng tàu. Wikidata có thể thiếu hoặc sai, nguồn và DWT cần được đối chiếu.
-- Không kết luận tháng đầy đủ chỉ vì có kết quả; dữ liệu có thể được nguồn chỉnh sửa, cập nhật muộn hoặc thiếu lượt. Bảng `cdn_monthly_arrival_stats` thể hiện số lượt biết DWT/TEU cùng tổng giá trị đã biết.
-- `npm run cdn:dwt -- --limit 30` tra tối đa 30 tên tàu và lưu ứng viên để duyệt.
-
-### Đối chiếu IMO tàu Cảng Đà Nẵng
-
-`npm run cdn:dwt -- --limit 300` tra Wikidata theo từng tên tàu chưa liên kết; DWT trùng tên trong dữ liệu Hải Phòng chỉ là tham khảo. Kết quả cần được quản trị viên kiểm tra với nguồn độc lập và nhập bằng chứng trước khi xác nhận từng lượt. Chỉ IMO đã được đối chiếu mới được gắn vào danh mục tàu; trường hợp không có DWT vẫn có thể xác nhận IMO, nhưng không được tính DWT. Tên tàu trùng nhau không tự động chứng minh các lượt là cùng một tàu.
-
 ### Lưu link YouTube livestream
 
 Trang `/vi/livestreams` hiển thị các link đã lưu. Vercel cần `YOUTUBE_API_KEY` (YouTube Data API v3) và `CRON_SECRET`. Worker tại `workers/youtube-live` gọi endpoint `/api/cron/youtube-live` lúc 10:10, 10:20 và 10:30 từ thứ Hai đến thứ Sáu theo giờ Việt Nam. Cron của Cloudflare dùng UTC và `MON-FRI`; không dùng `1-5` như GitHub. Worker cần biến `APP_URL` là URL gốc HTTPS của Vercel và secret `CRON_SECRET` trùng với Vercel. Cấu hình và triển khai Worker theo hướng dẫn trong `workers/youtube-live/README.md`.

@@ -12,10 +12,10 @@ it('shared theme variables resolve without cyclic references',()=>{
 
 import {runInNewContext} from 'node:vm';
 import {THEME_BOOTSTRAP,readSavedTheme,saveTheme} from '../src/lib/theme';
-it('defaults to dark when storage is missing, invalid or blocked, and preserves explicit light',()=>{
- expect(readSavedTheme({getItem:()=>null})).toBe('dark');
- expect(readSavedTheme({getItem:()=> 'system'})).toBe('dark');
- expect(readSavedTheme({getItem:()=>{throw Error('blocked');}})).toBe('dark');
+it('defaults to light when storage is missing, invalid or blocked, and preserves explicit dark',()=>{
+ expect(readSavedTheme({getItem:()=>null})).toBe('light');
+ expect(readSavedTheme({getItem:()=> 'system'})).toBe('light');
+ expect(readSavedTheme({getItem:()=>{throw Error('blocked');}})).toBe('light');
  expect(readSavedTheme({getItem:()=> 'light'})).toBe('light');
  expect(readSavedTheme({getItem:()=> 'dark'})).toBe('dark');
 });
@@ -23,10 +23,10 @@ it('persists explicit choices and remains usable with blocked storage',()=>{
  let saved='';saveTheme('dark',{setItem:(_key,value)=>{saved=value;}});expect(saved).toBe('dark');
  expect(()=>saveTheme('light',{setItem:()=>{throw Error('blocked');}})).not.toThrow();
 });
-it('applies a saved theme before rendering with dark as the first-visit default',()=>{
+it('applies a saved theme before rendering with light as the first-visit default',()=>{
  for(const preference of [null,'light','dark','invalid']){
-  let dark=true;
+  let dark=false;
   runInNewContext(THEME_BOOTSTRAP,{localStorage:{getItem:()=>preference},document:{documentElement:{classList:{toggle:(_name:string,enabled:boolean)=>{dark=enabled;}}}}});
-  expect(dark).toBe(preference!=='light');
+  expect(dark).toBe(preference==='dark');
  }
 });

@@ -1,12 +1,21 @@
 import {readFileSync} from 'node:fs';
-import {afterEach,expect,it,vi} from 'vitest';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+const mock=vi.hoisted(()=>({user:vi.fn()}));
 vi.mock('server-only',()=>({}));
+vi.mock('../src/lib/auth/session',()=>({getCurrentUser:mock.user}));
 import {GET} from '../src/app/api/shipping-lines/route';
 import {collectShipping} from '../src/lib/shipping/collect';
 import {ALPHALINER_API} from '../src/lib/shipping/source';
 const payload=JSON.parse(readFileSync('data/sources/alphaliner-public-api-2026-10-13.json','utf8'));
-afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers();});
-it('fetches a fresh, validated top ten on every public request without using the database',async()=>{
+beforeEach(()=>{mock.user.mockResolvedValue({id:'1',name:'User',email:'user@example.test',role:'user'});});
+afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers();vi.clearAllMocks();});
+it('rejects unauthenticated requests without contacting Alphaliner',async()=>{
+ mock.user.mockResolvedValueOnce(null);
+ const fetcher=vi.fn();vi.stubGlobal('fetch',fetcher);
+ const response=await GET(new Request('https://example.test/api/shipping-lines'));
+ expect(response.status).toBe(401);expect(fetcher).not.toHaveBeenCalled();
+});
+it('fetches a fresh, validated top ten on every authenticated request without using the database',async()=>{
  vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date('2026-10-16T18:00:00Z'));
  const fetcher=vi.fn().mockImplementation(async()=>Response.json(payload));vi.stubGlobal('fetch',fetcher);
  for(let i=0;i<2;i++){

@@ -1,5 +1,9 @@
 .port-site.php-report-site{max-width:1440px;padding-inline:clamp(20px,4.5vw,64px)}
-.php-header-tools{display:flex;align-items:center;gap:16px;font-size:12px;color:var(--muted-foreground)}
+.php-header-tools{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted-foreground)}
+.php-header-directory{padding:7px 11px;border-radius:8px;white-space:nowrap;transition:color .15s ease,background-color .15s ease}
+.php-header-directory:hover{color:var(--foreground);background:var(--muted)}
+@media(max-width:980px){.php-header-directory{display:none}}
+@media(max-width:640px){.php-header-account{display:none}}
 .php-report-site .php-report-main{padding-top:24px}
 .php-report-site .admin-back{font-size:12px;margin-bottom:24px}
 .php-report-site .php-report-heading{padding:26px 28px;border:1px solid var(--border);background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 30%,var(--card)),var(--card));border-radius:14px;margin-bottom:22px;gap:20px}
@@ -75,25 +79,25 @@
 .php-today-arrivals-heading{display:flex;align-items:center;justify-content:space-between;gap:18px}
 .php-today-arrivals-title-row{display:flex;align-items:center;gap:12px;min-width:0}
 .php-today-arrivals-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border:1px solid color-mix(in srgb,var(--ocean-link) 25%,var(--border));border-radius:10px;background:color-mix(in srgb,var(--ocean-link) 9%,var(--card));color:var(--ocean-link)}
-.php-today-arrivals .eyebrow{margin:0 0 4px;font-size:10px;letter-spacing:.12em}
+.php-today-arrivals .eyebrow{margin:0 0 4px;font-size:11px;letter-spacing:.12em}
 .php-today-arrivals h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.3px}
 .php-today-arrivals-meta{display:flex;align-items:center;gap:9px;flex-shrink:0}
-.php-today-arrivals-date,.php-today-arrivals-count{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:5px 9px;border:1px solid var(--border);border-radius:7px;color:var(--muted-foreground);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.php-today-arrivals-date,.php-today-arrivals-count{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 10px;border:1px solid var(--border);border-radius:8px;color:var(--muted-foreground);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .php-today-arrivals-count{border-color:color-mix(in srgb,var(--ocean-link) 30%,var(--border));background:color-mix(in srgb,var(--ocean-link) 7%,var(--card));color:var(--ocean-link);font-weight:600}
-.php-today-arrivals-intro{margin:12px 0 16px;color:var(--muted-foreground);font-size:12px;line-height:1.7}
-.php-today-arrivals-state{padding:15px 16px;border:1px dashed var(--border);border-radius:9px;background:var(--background);color:var(--muted-foreground);font-size:12px;line-height:1.7}
+.php-today-arrivals-intro{margin:12px 0 16px;color:var(--muted-foreground);font-size:13px;line-height:1.7}
+.php-today-arrivals-state{padding:15px 16px;border:1px dashed var(--border);border-radius:9px;background:var(--background);color:var(--muted-foreground);font-size:13px;line-height:1.7}
 .php-today-arrivals-state[role=alert]{border-color:color-mix(in srgb,#d76c72 45%,var(--border));color:var(--destructive)}
-.php-today-arrivals-table{overflow-x:auto;border:1px solid var(--border);border-radius:9px;scrollbar-width:thin}
+.php-today-arrivals-table{overflow-x:auto;border:1px solid var(--border);border-radius:10px;scrollbar-width:thin}
 .php-today-arrivals-table table{min-width:680px}
-.php-today-arrivals-table th{height:38px;background:var(--muted);color:var(--muted-foreground);font-size:10px;letter-spacing:.035em}
-.php-today-arrivals-table td,.php-today-arrivals-table th{padding:9px 13px}
-.php-today-arrivals-table td{font-size:11px}
+.php-today-arrivals-table th{height:40px;background:var(--muted);color:var(--muted-foreground);font-size:11.5px;letter-spacing:.03em}
+.php-today-arrivals-table td,.php-today-arrivals-table th{padding:11px 14px}
+.php-today-arrivals-table td{font-size:13px}
 .php-today-arrivals-table tbody tr:hover{background:color-mix(in srgb,var(--accent) 28%,var(--card))}
 .php-today-arrival-time{color:var(--muted-foreground);font-variant-numeric:tabular-nums;white-space:nowrap}
 .php-today-arrival-vessel{font-weight:600;color:var(--foreground)}
 .php-today-arrival-port{display:inline-flex;align-items:center;gap:7px;color:var(--foreground);font-weight:550;white-space:nowrap}
 .php-today-arrival-port i{width:7px;height:7px;border-radius:50%;background:var(--ocean-link);flex-shrink:0}
-.php-today-arrivals-footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;margin-top:13px;color:var(--muted-foreground);font-size:10px}
+.php-today-arrivals-footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;margin-top:14px;color:var(--muted-foreground);font-size:12px}
 .php-today-arrivals-footer>a,.php-today-arrivals-updated,.php-today-arrivals-scope{display:inline-flex;align-items:center;gap:5px}
 .php-today-arrivals-footer>a{color:var(--ocean-link)}
 .php-today-arrivals-scope{margin-left:auto}

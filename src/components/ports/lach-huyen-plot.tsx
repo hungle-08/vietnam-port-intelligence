@@ -40,7 +40,7 @@ export default function LachHuyenPlot({chartType,months,metric,visible,vi,onActi
        : {value,symbol:'diamond',symbolSize:10,itemStyle:{color:c('--card'),borderColor:c('--lh-'+p.id),borderWidth:2}};
      }),emphasis:{focus:'series' as const}};
      return chartType==='stacked'
-      ? {...common,type:'bar' as const,stack:'share',barMaxWidth:58,barCategoryGap:'32%',label:{show:!compact,position:'inside' as const,color:document.documentElement.classList.contains('dark')?'#081421':'#fff',fontSize:12,fontWeight:600,formatter:(params:{value:unknown})=>typeof params.value==='number'&&params.value>=8?n.format(params.value)+'%':''}}
+      ? {...common,type:'bar' as const,stack:'share',barMaxWidth:58,barCategoryGap:'32%',label:{show:!compact,position:'inside' as const,color:document.documentElement.classList.contains('dark')?'#08111c':'#fff',fontSize:12,fontWeight:600,formatter:(params:{value:unknown})=>typeof params.value==='number'&&params.value>=8?n.format(params.value)+'%':''}}
       : {...common,type:'line' as const,connectNulls:false,smooth:false,showSymbol:true,symbolSize:5,lineStyle:{width:p.id==='htit'?3:2.5,color:c('--lh-'+p.id)}};
     }),
    };chart.setOption(option,{notMerge:true});

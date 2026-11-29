@@ -1,0 +1,248 @@
+.account-panel-divider {
+  margin: 28px 0 24px;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.account-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.account-section-head h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.account-section-head p {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  margin-top: 4px;
+}
+
+.account-search {
+  position: relative;
+  min-width: 240px;
+  flex: 0 1 300px;
+}
+
+.account-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.account-search input {
+  width: 100%;
+  padding: 9px 12px 9px 36px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--field-background);
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.account-search input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.account-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.account-password-wrap input {
+  padding-right: 42px;
+}
+
+.account-password-toggle {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.account-password-toggle:hover {
+  color: var(--foreground);
+}
+
+.account-password-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.account-field-error {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--destructive);
+}
+
+.account-feedback {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.account-feedback[data-status="ok"] {
+  color: var(--ocean-link);
+}
+
+.account-feedback[data-status="error"] {
+  color: var(--destructive);
+}
+
+.account-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.account-table-wrap th {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  height: 42px;
+  padding-inline: 16px;
+}
+
+.account-table-wrap td {
+  padding: 13px 16px;
+}
+
+.account-table-wrap tbody tr:not(.account-reset-row):hover {
+  background: color-mix(in srgb, var(--accent) 24%, var(--card));
+}
+
+.account-identity {
+  display: grid;
+  gap: 2px;
+  min-width: 180px;
+}
+
+.account-identity-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.account-identity strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.account-identity span {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.account-self-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border: 1px solid var(--border);
+}
+
+.account-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.account-role-badge[data-role="admin"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--primary);
+}
+
+.account-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.account-inline-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.account-reset-row td {
+  background: var(--muted);
+  padding: 14px 16px;
+}
+
+.account-reset-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.account-reset-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+
+.account-reset-form input {
+  width: 100%;
+  padding: 8px 40px 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--field-background);
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.account-reset-form input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.account-row-feedback {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.account-empty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}

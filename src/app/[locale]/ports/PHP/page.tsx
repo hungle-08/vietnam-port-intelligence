@@ -3,6 +3,7 @@ import {PageSkeleton} from "@/components/loading/skeletons";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { isLocale, type Locale } from "@/lib/i18n";
+import { requireUser } from "@/lib/auth/session";
 import { vietnamDay } from "@/lib/php/config";
 import {
   resolveReportYear,
@@ -42,6 +43,7 @@ async function ReportContent({
   searchParams: Props["searchParams"];
 }) {
   await connection();
+  const user = await requireUser(locale);
   const now = new Date(),
     asOf = vietnamDay(now),
     year = resolveReportYear((await searchParams).year, now),
@@ -76,6 +78,7 @@ async function ReportContent({
   const today = await todayPromise;
   return (
     <PhpReport
+      user={user}
       terminalHistory={terminalHistory.data}
       today={asOf}
       terminalLoadError={terminalHistory.error}

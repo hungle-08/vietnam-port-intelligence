@@ -1,5 +1,4 @@
 import 'server-only';
-import {randomUUID} from 'node:crypto';
 import {getDb} from '@/lib/db';
 import type {AuthStore} from './service';
 import type {AccountUser} from './types';
@@ -11,14 +10,6 @@ export const authStore:AuthStore={
  async findAccount(email){
   const rows=await getDb()`SELECT id,name,email,role,password_hash AS "passwordHash" FROM auth_users WHERE email=${email}`;
   return (rows[0] as AccountUser&{passwordHash:string})??null;
- },
- async register(user,tokenHash,expires){
-  const rows=await getDb()`WITH account AS (
-   INSERT INTO auth_users(id,name,email,password_hash) VALUES(${randomUUID()},${user.name},${user.email},${user.passwordHash}) ON CONFLICT(email) DO NOTHING RETURNING id,name,email,role
-  ), session AS (
-   INSERT INTO auth_sessions(token_hash,user_id,expires_at) SELECT ${tokenHash},id,${expires.toISOString()} FROM account RETURNING user_id
-  ) SELECT account.id,account.name,account.email,account.role FROM account JOIN session ON session.user_id=account.id`;
-  return (rows[0] as AccountUser)??null;
  },
  async createSession(userId,tokenHash,expires){await getDb()`INSERT INTO auth_sessions(token_hash,user_id,expires_at) VALUES(${tokenHash},${userId},${expires.toISOString()})`;},
  async currentUser(tokenHash){

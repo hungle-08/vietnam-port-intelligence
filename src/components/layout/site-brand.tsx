@@ -1,10 +1,16 @@
 import Link from "next/link";
 import { Anchor } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
-export function SiteBrand({ locale }: { locale: Locale }) {
+export function SiteBrand({
+  locale,
+  href = `/${locale}`,
+}: {
+  locale: Locale;
+  href?: string;
+}) {
   return (
     <Link
-      href={`/${locale}`}
+      href={href}
       className="site-brand"
       aria-label="Vietnam Port Intelligence"
     >
