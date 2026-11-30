@@ -1,7 +1,7 @@
 import {PHP_SOURCE,PHP_UPSTREAM,sourceOffset,validatePhpConfig} from './config';
 import {parseHaiphongPlan} from './parse';
 export async function collectPhpDay(day:string,sourceUrl=PHP_SOURCE,signal?:AbortSignal){
- validatePhpConfig({enabled:true,intervalDays:1,runHour:7,sourceUrl});
+ validatePhpConfig({enabled:true,intervalDays:1,runHour:8,sourceUrl});
  const url=new URL(PHP_UPSTREAM);url.searchParams.set('d',String(sourceOffset(day)));
  const response=await fetch(url,{cache:'no-store',redirect:'error',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(10000)]):AbortSignal.timeout(10000)});
  if(!response.ok||!response.body)throw Error('Source unavailable');

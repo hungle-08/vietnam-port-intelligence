@@ -4,7 +4,7 @@ vi.mock('server-only',()=>({}));
 import {collectPhpDay} from '../src/lib/php/collect';
 import {PHP_SOURCE} from '../src/lib/php/config';
 afterEach(()=>vi.unstubAllGlobals());
-it('still collects a valid PHP plan after the schedule changes to 07:00',async()=>{
+it('still collects a valid PHP plan after the schedule changes to 08:00 and 14:00',async()=>{
  const fetcher=vi.fn(async()=>new Response(readFileSync('data/sources/php-plan-2026-10-13.html','utf8')));
  vi.stubGlobal('fetch',fetcher);
  const snapshot=await collectPhpDay('2026-10-13',PHP_SOURCE);

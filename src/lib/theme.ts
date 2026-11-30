@@ -1,5 +1,5 @@
 export type Theme='light'|'dark';
-export const THEME_STORAGE_KEY='vpi-theme';
+export const THEME_STORAGE_KEY='vpi-theme-v2';
 export function readSavedTheme(storage:Pick<Storage,'getItem'>):Theme{
  try{return storage.getItem(THEME_STORAGE_KEY)==='dark'?'dark':'light';}catch{return 'light';}
 }

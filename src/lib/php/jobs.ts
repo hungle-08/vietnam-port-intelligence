@@ -5,9 +5,9 @@ import {validatePhpConfig,nextDailyRun,vietnamDay,addDays,type PhpConfigInput} f
 import {collectPhpDay} from './collect';
 import {savePhpDay,recordPhpFailure} from './repository';
 const JOB='php-vessel-dwt';
-export type PhpJobConfig=PhpConfigInput&{revision:number;nextRunAt:string;updatedAt:string};
+export type PhpJobConfig=PhpConfigInput&{secondaryRunHour:number;revision:number;nextRunAt:string;updatedAt:string};
 export async function getPhpJob(){const sql=getDb();const [c]=await sql`SELECT * FROM vessel_daily_jobs WHERE id=${JOB}`;if(!c)throw Error('Missing PHP job');const [latest]=await sql`SELECT started_at FROM vessel_daily_job_runs WHERE job_id=${JOB} ORDER BY started_at DESC LIMIT 1`;
- return {config:{enabled:c.enabled as boolean,intervalDays:c.interval_days as number,runHour:c.run_hour as number,sourceUrl:c.source_url as string,revision:c.revision as number,nextRunAt:new Date(c.next_run_at).toISOString(),updatedAt:new Date(c.updated_at).toISOString()},lastRunAt:latest?new Date(latest.started_at).toISOString():null};}
+ return {config:{enabled:c.enabled as boolean,intervalDays:c.interval_days as number,runHour:c.run_hour as number,secondaryRunHour:typeof c.secondary_run_hour==='number'?c.secondary_run_hour:14,sourceUrl:c.source_url as string,revision:c.revision as number,nextRunAt:new Date(c.next_run_at).toISOString(),updatedAt:new Date(c.updated_at).toISOString()},lastRunAt:latest?new Date(latest.started_at).toISOString():null};}
 export async function savePhpConfig(input:PhpConfigInput,userId:string,revision:number){
  const c=validatePhpConfig(input),sql=getDb();
  const rows=await sql`UPDATE vessel_daily_jobs SET enabled=${c.enabled},interval_days=${c.intervalDays},source_url=${c.sourceUrl},next_run_at=CASE WHEN interval_days=${c.intervalDays} AND enabled=${c.enabled} THEN next_run_at ELSE ${nextDailyRun(new Date(),c.intervalDays)}::timestamptz END,revision=revision+CASE WHEN enabled=${c.enabled} AND interval_days=${c.intervalDays} AND source_url=${c.sourceUrl} THEN 0 ELSE 1 END,updated_at=now(),updated_by=${userId}::uuid WHERE id=${JOB} AND revision=${revision} RETURNING id`;
@@ -26,7 +26,7 @@ export async function runPhpDaily(){
    try{const s=await collectPhpDay(day,job.source_url,deadline);await savePhpDay(s,id);daysSaved++;}
    catch{await recordPhpFailure(day);failed=true;}
   }
-  const [done]=await sql`WITH done AS (UPDATE vessel_daily_jobs SET next_run_at=CASE WHEN revision=${job.revision} AND ${!failed} THEN ${nextDailyRun(new Date(),job.interval_days)}::timestamptz ELSE next_run_at END,lease_token=NULL,lease_until=NULL WHERE id=${JOB} AND lease_token=${id}::uuid AND lease_until>now() RETURNING id) UPDATE vessel_daily_job_runs SET status=${failed?'failed':'success'},finished_at=now(),days_saved=${daysSaved},message=${failed?'Có ngày chưa lấy được; dữ liệu tốt trước đó được giữ nguyên. Sẽ thử lại ở lượt kiểm tra tiếp theo.':'Đã cập nhật kế hoạch ngày hiện tại và ba ngày gần nhất.'} FROM done WHERE vessel_daily_job_runs.id=${id}::uuid RETURNING vessel_daily_job_runs.id`;
+  const [done]=await sql`WITH done AS (UPDATE vessel_daily_jobs SET next_run_at=CASE WHEN revision=${job.revision} AND ${!failed} THEN ${nextDailyRun(new Date(),job.interval_days)}::timestamptz ELSE next_run_at END,lease_token=NULL,lease_until=NULL WHERE id=${JOB} AND lease_token=${id}::uuid AND lease_until>now() RETURNING id) UPDATE vessel_daily_job_runs SET status=${failed?'failed':'success'},finished_at=now(),days_saved=${daysSaved},message=${failed?'Có ngày chưa lấy được; dữ liệu tốt trước đó được giữ nguyên. Sẽ thử lại ở lượt kiểm tra tiếp theo.':'Đã cập nhật kế hoạch ngày hiện tại và ba ngày gần nhất; bản mới hơn sẽ thay thế nếu dữ liệu thay đổi.'} FROM done WHERE vessel_daily_job_runs.id=${id}::uuid RETURNING vessel_daily_job_runs.id`;
   if(!done)throw Error('Lost lease');
   return {status:failed?'failed' as const:'success' as const,daysSaved};
  }catch{
