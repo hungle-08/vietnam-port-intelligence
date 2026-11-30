@@ -18,7 +18,9 @@ export function PhpContributionChart({locale,year,months}:{locale:Locale;year:nu
  const step=10**Math.floor(Math.log10(max)),top=metric==='calls'?Math.max(4,Math.ceil(max/(step/10)/4)*4*(step/10)):Math.ceil(max/step)*step;
  const millions=metric==='dwt'&&top>=1000000;
  const axis=new Intl.NumberFormat(vi?'vi-VN':'en-US',{maximumFractionDigits:2});
- const compact=new Intl.NumberFormat(vi?'vi-VN':'en-US',{notation:'compact',maximumFractionDigits:1});
+ const compactDwt=new Intl.NumberFormat(vi?'vi-VN':'en-US',{notation:'compact',minimumFractionDigits:2,maximumFractionDigits:2});
+ const compactShort=new Intl.NumberFormat(vi?'vi-VN':'en-US',{notation:'compact',maximumFractionDigits:2});
+ const barTotal=(value:number)=>metric==='dwt'&&value>=1000000?compactDwt.format(value):compactShort.format(value);
  const left=80,base=302,height=242,column=74,width=44;
  const current=active===null?null:months[active];
  const hasData=months.some(month=>month.daysAvailable>0);
@@ -38,7 +40,7 @@ export function PhpContributionChart({locale,year,months}:{locale:Locale;year:nu
      return <g key={month.month} tabIndex={0} aria-label={label} onMouseEnter={()=>setActive(index)} onMouseLeave={()=>setActive(null)} onFocus={()=>setActive(index)} onBlur={()=>setActive(null)} className="php-chart-month">
       <title>{label}</title>
       <rect x={left+index*column+3} y={40} width={column-6} height={height+22} rx={6} className={month.status==='collecting'?'php-chart-current':'php-chart-hit'}/>
-      {month.daysAvailable>0&&total(month)>0&&<text x={x+width/2} y={base-total(month)/top*height-10} textAnchor="middle" className="php-chart-bar-total">{compact.format(total(month))}</text>}
+      {month.daysAvailable>0&&total(month)>0&&<text x={x+width/2} y={base-total(month)/top*height-10} textAnchor="middle" className="php-chart-bar-total">{barTotal(total(month))}</text>}
       <defs><clipPath id={`${id}-bar-${index}`}><rect x={x} y={base-total(month)/top*height} width={width} height={total(month)/top*height} rx={5}/></clipPath></defs>
       <g clipPath={`url(#${id}-bar-${index})`}>{sites.map(site=>{const value=month.sites.find(row=>row.id===site.id)?.[metric]??0,h=value/top*height;stacked+=h;return value>0?<rect key={site.id} x={x} y={base-stacked} width={width} height={h} fill={site.color}><title>{`${vi?site.vi:site.en}: ${number(value)} ${metric==='dwt'?'DWT':t.calls}`}</title></rect>:null;})}</g>
       {(!month.daysAvailable||total(month)===0)&&<text x={x+width/2} y={base-10} textAnchor="middle" className="php-chart-axis">{month.daysAvailable?'0':'—'}</text>}

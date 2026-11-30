@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import {load} from 'cheerio';
 import {expect,it,vi,afterEach} from 'vitest';
 import {parseHaiphongPlan,summarizePhp} from '../src/lib/php/parse';
 import {isPhpPortMovement} from '../src/lib/php/scope';
@@ -16,4 +17,37 @@ it('retains every movement section and source HTML while PHP totals still count 
 it('collects the full regional plan through the scheduled collection path',async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>new Response(html)));
  const snapshot=await collectPhpDay('2026-10-13');expect(snapshot.rawHtml).toContain('TD_ShowShipPlan_Vao');expect(snapshot.events.some(e=>e.movement==='transfer')).toBe(true);
+});
+it('tolerates tonnage typos on duplicate untracked regional rows while still rejecting tracked conflicts',()=>{
+ const base=parseHaiphongPlan(html,'2026-10-13');
+ const $=load(html);
+ const untrackedRow=$('#TD_ShowShipPlan_Roi table tr').slice(1).filter((_,tr)=>$(tr).find('td').eq(9).text().trim()==='EURO DINH VU').first();
+ expect(untrackedRow.length).toBe(1);
+ const vesselName=untrackedRow.find('td').eq(2).text().trim();
+ const copy=untrackedRow.clone();
+ copy.find('td').eq(0).text('99');
+ copy.find('td').eq(5).text('99.999');
+ copy.find('td').eq(6).text('88.888');
+ copy.find('td').eq(11).text('ALT AGENT');
+ untrackedRow.after(copy);
+ const parsed=parseHaiphongPlan($.html(),'2026-10-13');
+ expect(parsed.events).toHaveLength(base.events.length);
+ expect(parsed.duplicateCount).toBe(base.duplicateCount+1);
+ expect(summarizePhp(parsed.events,'system')).toEqual(summarizePhp(base.events,'system'));
+ const merged=parsed.events.find(e=>e.movement==='departure'&&e.vesselName===vesselName)!;
+ expect(merged.dwt).toBeNull();
+ expect(merged.gt).toBeNull();
+ expect(merged.loa).not.toBeNull();
+ expect(merged.supplementalVariants).toHaveLength(2);
+
+ const $lh=load(html);
+ const hictRow=$lh('#TD_ShowShipPlan_Vao table tr').slice(1).first().clone();
+ hictRow.find('td').eq(0).text('98');
+ hictRow.find('td').eq(2).text('TEST LACH HUYEN');
+ hictRow.find('td').eq(10).text('HICT');
+ const hictDup=hictRow.clone();
+ hictDup.find('td').eq(0).text('99');
+ hictDup.find('td').eq(5).text('999.999');
+ $lh('#TD_ShowShipPlan_Vao table').append(hictRow).append(hictDup);
+ expect(()=>parseHaiphongPlan($lh.html(),'2026-10-13')).toThrow('Ambiguous repeated planned event');
 });

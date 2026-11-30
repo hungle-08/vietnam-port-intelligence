@@ -4,6 +4,10 @@ import {matchTerminal,normalizeLocation,phpTerminals} from './directory';
 import {isPhpPortMovement,scopePhpSnapshot,regionalPlanSnapshot} from './scope';
 import {PHP_SOURCE,validateDay} from './config';
 import type {Movement,PlannedEvent,PlanSnapshot} from './types';
+const LACH_HUYEN_SOURCES=new Set(['HICT','HTIT','HHIT']);
+function isTrackedTonnageMovement(event:Pick<PlannedEvent,'movement'|'fromTerminal'|'toTerminal'|'toName'>){
+ return isPhpPortMovement(event)||(event.movement==='arrival'&&LACH_HUYEN_SOURCES.has(normalizeLocation(event.toName)));
+}
 export function parseVietnamNumber(s:string):number|null {
  const text=s.trim();if(!text||['-','N/A','(CHƯA XĐ)'].includes(text.toUpperCase()))return null;
  if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?$/.test(text))throw Error('Invalid source number');
@@ -37,7 +41,13 @@ function parsePlan(html:string,requestedDay:string,fetchedAt:string,sourceUrl:st
    const event:PlannedEvent={key,sourceOrdinal:Number(clean[0]),movement,plannedTime:time,vesselName:clean[2],dwt:parseVietnamNumber(clean[5]),gt:transit?null:parseVietnamNumber(clean[6]),loa:parseVietnamNumber(clean[4]),draft:parseVietnamNumber(clean[3]),fromName,toName,fromTerminal,toTerminal,channel:clean[transit?6:8],tugs:transit?'':clean[7],agent:transit?'':clean[11],pilot:clean[transit?9:12],status:'planned',callMatchStatus:'unlinked',rawCells:clean};
    if(seen.has(key)){
     const prior=events.find(e=>e.key===key)!;
-    if(prior.dwt!==event.dwt||prior.gt!==event.gt||prior.loa!==event.loa)throw Error('Ambiguous repeated planned event');
+    if(prior.dwt!==event.dwt||prior.gt!==event.gt||prior.loa!==event.loa){
+     if(isTrackedTonnageMovement(event))throw Error('Ambiguous repeated planned event');
+     // Do not abort the entire day on upstream tonnage typos outside PHP and Lạch Huyện.
+     if(prior.dwt!==event.dwt)prior.dwt=null;
+     if(prior.gt!==event.gt)prior.gt=null;
+     if(prior.loa!==event.loa)prior.loa=null;
+    }
     const supplemental=(e:PlannedEvent)=>({draft:e.draft,channel:e.channel,tugs:e.tugs,agent:e.agent,pilot:e.pilot});
     const variants=prior.supplementalVariants??[supplemental(prior)];
     const next=supplemental(event);

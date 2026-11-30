@@ -18,7 +18,7 @@
 .php-chart-month-label {fill:var(--foreground);font-size:13px;font-weight:550;font-family:inherit;font-variant-numeric:tabular-nums;}
 .php-chart-month-label.is-current {fill:var(--ocean-link);font-weight:700;}
 .php-chart-month-label.is-future {fill:var(--muted-foreground);}
-.php-chart-bar-total {fill:var(--muted-foreground);font-family:inherit;font-size:12px;font-weight:500;}
+.php-chart-bar-total {fill:var(--muted-foreground);font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;}
 .php-chart-grid {stroke:var(--border);stroke-opacity:.65;stroke-dasharray:3 6;}
 .php-chart-hit {fill:transparent;}
 .php-chart-current {fill:color-mix(in srgb,var(--ocean-link) 6%,transparent);stroke:var(--ocean-link);stroke-opacity:.3;stroke-dasharray:3 5;}
