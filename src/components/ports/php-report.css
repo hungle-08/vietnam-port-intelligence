@@ -6,13 +6,138 @@
 @media(max-width:640px){.php-header-account{display:none}}
 .php-report-site .php-report-main{padding-top:24px}
 .php-report-site .admin-back{font-size:12px;margin-bottom:24px}
-.php-report-site .php-report-heading{padding:26px 28px;border:1px solid var(--border);background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 30%,var(--card)),var(--card));border-radius:14px;margin-bottom:22px;gap:20px}
-.php-company{display:flex;gap:20px;align-items:center;min-width:0}
-.php-company-mark{display:grid;place-items:center;width:70px;height:70px;border:1px solid color-mix(in srgb,var(--ocean-link) 30%,var(--border));border-radius:14px;color:var(--ocean-link);background:var(--accent);font-size:22px;font-weight:700;letter-spacing:-.5px;flex-shrink:0}
-.php-report-site .php-report-heading h1{font-size:clamp(27px,3.2vw,40px);letter-spacing:-1px;margin:8px 0;line-height:1.2}
-.php-report-site .php-report-heading p:not(.eyebrow){font-size:12px;line-height:1.8}
-.php-report-site .eyebrow .php-exchange{display:inline-flex;align-items:center;width:auto;height:auto;background:var(--muted);font-size:12px;letter-spacing:0;padding:3px 6px;border:1px solid var(--border);border-radius:4px;color:var(--muted-foreground)}
-.php-report-site .php-report-location{display:flex;align-items:center;gap:6px;padding:0;border:0;border-radius:0;font-size:12px}
+.php-report-site .php-report-heading.php-hero-banner{
+ position:relative;
+ overflow:hidden;
+ display:block;
+ padding:28px 30px 22px;
+ border:1px solid color-mix(in srgb,var(--primary) 34%,var(--border));
+ background:#072342;
+ border-radius:20px;
+ margin-bottom:24px;
+ color:#f8fbff;
+}
+.php-hero-banner-img{
+ object-fit:cover;
+ object-position:center 45%;
+}
+.php-hero-banner-scrim{
+ position:absolute;
+ inset:0;
+ background:
+  linear-gradient(108deg,rgba(5,23,46,.92) 0%,rgba(8,44,86,.82) 56%,rgba(5,23,46,.62) 100%),
+  radial-gradient(ellipse 65% 70% at 85% 20%,rgba(56,189,248,.18),transparent 70%);
+}
+.php-hero-banner-inner{
+ position:relative;
+ z-index:2;
+ display:flex;
+ flex-direction:column;
+ gap:20px;
+}
+.php-hero-top{
+ display:flex;
+ align-items:flex-start;
+ justify-content:space-between;
+ gap:20px;
+ flex-wrap:wrap;
+}
+.php-company{display:flex;gap:18px;align-items:center;min-width:0}
+.php-company-mark{
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:2px;
+ width:74px;
+ height:74px;
+ border:1px solid rgba(125,211,252,.42);
+ border-radius:16px;
+ color:#ffffff;
+ background:linear-gradient(145deg,rgba(2,132,199,.82),rgba(9,74,128,.92));
+ backdrop-filter:blur(10px);
+ box-shadow:0 10px 26px rgba(3,16,34,.36);
+ flex-shrink:0;
+}
+.php-company-mark span{font-size:13px;font-weight:800;letter-spacing:.08em;line-height:1}
+.php-report-site .php-hero-banner .eyebrow{color:#7dd3fc}
+.php-report-site .php-hero-banner h1{font-size:clamp(26px,3.1vw,38px);letter-spacing:-.03em;margin:6px 0 6px;line-height:1.18;color:#ffffff}
+.php-report-site .php-hero-banner p:not(.eyebrow){font-size:14px;line-height:1.68;color:rgba(224,242,254,.88);max-width:640px}
+.php-report-site .php-hero-banner .eyebrow .php-exchange{
+ display:inline-flex;align-items:center;width:auto;height:auto;
+ background:rgba(125,211,252,.16);
+ font-size:11px;font-weight:700;letter-spacing:.05em;padding:3px 7px;
+ border:1px solid rgba(125,211,252,.35);border-radius:5px;color:#e0f2fe
+}
+.php-hero-meta-pills{
+ display:flex;
+ flex-direction:column;
+ align-items:flex-end;
+ gap:8px;
+ flex-shrink:0;
+}
+.php-report-site .php-hero-banner .php-report-location,
+.php-hero-sync-pill{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ padding:6px 12px;
+ border-radius:999px;
+ background:rgba(7,31,58,.66);
+ border:1px solid rgba(186,230,253,.28);
+ backdrop-filter:blur(10px);
+ font-size:12px;
+ font-weight:550;
+ color:#e0f2fe;
+ white-space:nowrap;
+}
+.php-hero-sync-pill svg{color:#38bdf8}
+.php-hero-terminals{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ padding-top:16px;
+ border-top:1px solid rgba(186,230,253,.18);
+}
+.php-hero-terminal-pill{
+ display:inline-flex;
+ align-items:center;
+ gap:7px;
+ padding:5px 11px;
+ border-radius:8px;
+ background:rgba(7,31,58,.58);
+ border:1px solid rgba(186,230,253,.22);
+ backdrop-filter:blur(8px);
+ font-size:12px;
+ font-weight:550;
+ color:#f0f9ff;
+}
+.php-hero-terminal-pill i{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.php-report-site .php-report-summary.php-report-summary-4{
+ display:grid;
+ grid-template-columns:1.35fr 1fr 1fr 1fr;
+ gap:14px;
+ margin-bottom:14px;
+}
+.php-kpi-meta{
+ grid-column:1/-1;
+ font-style:normal;
+ font-size:12px;
+ color:var(--ocean-link);
+ font-weight:550;
+ margin-top:-2px;
+}
+@media(max-width:1024px){
+ .php-report-site .php-report-summary.php-report-summary-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .php-hero-meta-pills{align-items:flex-start;flex-direction:row;flex-wrap:wrap}
+}
+@media(max-width:600px){
+ .php-report-site .php-report-heading.php-hero-banner{padding:20px 18px}
+ .php-company-mark{width:54px;height:54px;border-radius:12px}
+ .php-company-mark svg{width:20px;height:20px}
+ .php-company-mark span{font-size:11px}
+ .php-report-site .php-report-summary.php-report-summary-4{grid-template-columns:1fr}
+}
 .php-report-site .php-detail-tab-list{gap:5px;padding:4px;background:var(--muted);border:1px solid var(--border);border-radius:10px;width:fit-content;margin-bottom:26px}
 .php-report-site .php-detail-tab{padding:10px 18px;font-size:12px;border-radius:7px;gap:7px}
 .php-report-site .php-detail-tab[data-active]{background:var(--accent);color:var(--accent-foreground);box-shadow:0 1px 5px #00000015}

@@ -22,7 +22,7 @@ const vi = {
   heading: "Theo dõi dữ liệu cảng Việt Nam",
   intro: "Hoạt động cảng và thương mại Việt Nam, từ dữ liệu chính thống.",
   introDetail:
-    "Tra cứu hệ thống cảng, xem kế hoạch tàu tại Hải Phòng và theo dõi xuất nhập khẩu Việt Nam. Dữ liệu được tổng hợp theo kỳ, kèm nguồn và phạm vi thống kê.",
+    "Tra cứu hệ thống cảng biển toàn quốc, theo dõi kế hoạch điều động tàu, xuất nhập khẩu Việt Nam và đội tàu container. Dữ liệu được tổng hợp theo kỳ, kèm nguồn và phạm vi thống kê.",
   explore: "Khám phá các cảng",
   mapIntro: "Hệ thống cảng Việt Nam.",
   mapHint: "Di chuột hoặc chạm vào điểm cảng để khám phá.",
@@ -114,7 +114,7 @@ const en: typeof vi = {
   heading: "Track Vietnam’s port data",
   intro: "Vietnam’s ports and trade, through official data.",
   introDetail:
-    "Explore the port network, review vessel plans in Hai Phong and follow Vietnam’s imports and exports. Period-based reports include their sources and statistical scope.",
+    "Explore Vietnam’s nationwide port network, track scheduled vessel calls, merchandise trade, and container carrier fleets. Period-based reports include their sources and statistical scope.",
   explore: "Explore ports",
   mapIntro: "Vietnam’s port network.",
   mapHint: "Hover or tap a port to explore.",

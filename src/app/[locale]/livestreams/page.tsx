@@ -5,9 +5,11 @@ import {Suspense} from 'react';
 import {notFound} from 'next/navigation';
 import {connection} from 'next/server';
 import {SiteBrand} from '@/components/layout/site-brand';
+import {SiteFooter} from '@/components/layout/site-footer';
 import {UserIdentity} from '@/components/layout/user-identity';
 import {ThemeToggle} from '@/components/theme/theme-toggle';
 import {PageSkeleton} from '@/components/loading/skeletons';
+import {FadeInView} from '@/components/ui/motion-primitives';
 import '@/components/home/home-overview.css';
 import './livestreams.css';
 import {isLocale,type Locale} from '@/lib/i18n';
@@ -57,23 +59,37 @@ async function LivestreamsContent({locale}:{locale:Locale}){
    <main className="livestreams-main">
     <Link href={`/${locale}`} className="admin-back"><ArrowLeft size={15}/>{vi?'Về trang chủ':'Back to home'}</Link>
 
-    <section className="livestreams-hero">
-     <div className="livestreams-channel">
-      <div className="livestreams-avatar">
-       <Image src="https://yt3.googleusercontent.com/nTM9mMMid5EEdc6wrrXaSkF4_AXxKfErzLE-Hey1NUGKbfWIM0VgVTMhbIqXEtzu2DxJfMFM_w=s900-c-k-c0x00ffffff-no-rj" alt={vi?'Ảnh đại diện kênh Đầu tư chứng khoán dài hạn':'Đầu tư chứng khoán dài hạn channel avatar'} fill unoptimized sizes="92px" className="object-cover"/>
+    <FadeInView y={12}>
+     <section className="livestreams-hero livestreams-hero-banner">
+      <Image
+       src="/images/region-south.jpg"
+       alt=""
+       aria-hidden="true"
+       fill
+       priority
+       sizes="(min-width: 1200px) 1312px, 100vw"
+       className="livestreams-hero-bg"
+      />
+      <div className="livestreams-hero-scrim" aria-hidden="true"/>
+      <div className="livestreams-hero-inner">
+       <div className="livestreams-channel">
+        <div className="livestreams-avatar">
+         <Image src="https://yt3.googleusercontent.com/nTM9mMMid5EEdc6wrrXaSkF4_AXxKfErzLE-Hey1NUGKbfWIM0VgVTMhbIqXEtzu2DxJfMFM_w=s900-c-k-c0x00ffffff-no-rj" alt={vi?'Ảnh đại diện kênh Đầu tư chứng khoán dài hạn':'Đầu tư chứng khoán dài hạn channel avatar'} fill unoptimized sizes="92px" className="object-cover"/>
+        </div>
+        <div className="livestreams-channel-copy">
+         <span className="livestreams-handle"><Radio size={13}/>@NguyenHuy2594</span>
+         <h1>Đầu tư chứng khoán dài hạn</h1>
+         <p>{vi?'Theo dõi lại các buổi livestream phân tích doanh nghiệp cảng & thị trường đã được tự động ghi nhận từ kênh YouTube.':'Browse saved market and port-sector livestreams automatically archived from the YouTube channel.'}</p>
+        </div>
+       </div>
+       <a href="https://www.youtube.com/@NguyenHuy2594" target="_blank" rel="noopener noreferrer" className="livestreams-cta">
+        {vi?'Xem kênh YouTube':'View YouTube channel'}
+        <ArrowUpRight size={15}/>
+        <span className="sr-only">{vi?'(mở trong tab mới)':'(opens in a new tab)'}</span>
+       </a>
       </div>
-      <div className="livestreams-channel-copy">
-       <span className="livestreams-handle"><Radio size={13}/>@NguyenHuy2594</span>
-       <h1>Đầu tư chứng khoán dài hạn</h1>
-       <p>{vi?'Theo dõi lại các buổi livestream đã được tự động ghi nhận từ kênh YouTube.':'Browse saved livestreams automatically recorded from the YouTube channel.'}</p>
-      </div>
-     </div>
-     <a href="https://www.youtube.com/@NguyenHuy2594" target="_blank" rel="noopener noreferrer" className="livestreams-cta">
-      {vi?'Xem kênh YouTube':'View YouTube channel'}
-      <ArrowUpRight size={15}/>
-      <span className="sr-only">{vi?'(mở trong tab mới)':'(opens in a new tab)'}</span>
-     </a>
-    </section>
+     </section>
+    </FadeInView>
 
     <div className="livestreams-section-head">
      <h2>{vi?'Livestream đã lưu':'Saved livestreams'}</h2>
@@ -85,38 +101,36 @@ async function LivestreamsContent({locale}:{locale:Locale}){
     ):!result.length?(
      <p className="livestreams-empty">{vi?'Chưa lưu được livestream nào.':'No livestreams have been saved yet.'}</p>
     ):(
-     <div className="livestreams-grid">
-      {result.map(row=>{
-       const videoId=String(row.video_id);
-       return (
-        <a key={videoId} href={`https://www.youtube.com/watch?v=${videoId}`} target="_blank" rel="noopener noreferrer" className="livestream-card">
-         <span className="livestream-thumb">
-          <Image src={`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`} alt="" fill unoptimized sizes="(min-width: 1180px) 25vw, (min-width: 820px) 33vw, (min-width: 560px) 50vw, 100vw"/>
-          <span aria-hidden="true" className="livestream-play-overlay">
-           <span className="livestream-play-btn"><Play size={18} fill="currentColor" className="ml-0.5"/></span>
+     <FadeInView delay={0.05}>
+      <div className="livestreams-grid">
+       {result.map(row=>{
+        const videoId=String(row.video_id);
+        return (
+         <a key={videoId} href={`https://www.youtube.com/watch?v=${videoId}`} target="_blank" rel="noopener noreferrer" className="livestream-card">
+          <span className="livestream-thumb">
+           <Image src={`https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`} alt="" fill unoptimized sizes="(min-width: 1180px) 25vw, (min-width: 820px) 33vw, (min-width: 560px) 50vw, 100vw"/>
+           <span aria-hidden="true" className="livestream-play-overlay">
+            <span className="livestream-play-btn"><Play size={18} fill="currentColor" className="ml-0.5"/></span>
+           </span>
           </span>
-         </span>
-         <span className="livestream-body">
-          <strong>{String(row.title)}</strong>
-          <span className="livestream-meta">
-           <span className="inline-flex items-center gap-1.5"><CalendarDays size={13}/>{formatDate(row.published_at,row.start_time_known===true)}</span>
-           <ArrowUpRight aria-hidden="true" size={14}/>
+          <span className="livestream-body">
+           <strong>{String(row.title)}</strong>
+           <span className="livestream-meta">
+            <span className="inline-flex items-center gap-1.5"><CalendarDays size={13}/>{formatDate(row.published_at,row.start_time_known===true)}</span>
+            <ArrowUpRight aria-hidden="true" size={14}/>
+           </span>
+           {row.channel_verified===false&&<span className="livestream-unverified">{vi?'Kênh chưa được xác minh':'Channel not verified'}</span>}
+           <span className="sr-only">{vi?'Mở video trên YouTube trong tab mới':'Open video on YouTube in a new tab'}</span>
           </span>
-          {row.channel_verified===false&&<span className="livestream-unverified">{vi?'Kênh chưa được xác minh':'Channel not verified'}</span>}
-          <span className="sr-only">{vi?'Mở video trên YouTube trong tab mới':'Open video on YouTube in a new tab'}</span>
-         </span>
-        </a>
-       );
-      })}
-     </div>
+         </a>
+        );
+       })}
+      </div>
+     </FadeInView>
     )}
    </main>
 
-   <footer className="site-footer">
-    <Link href={`/${locale}`}>Vietnam Port Intelligence</Link>
-    <p>{vi?'Theo dõi dữ liệu cảng Việt Nam.':'Track Vietnam’s port data.'}</p>
-    <span>© {currentYear}</span>
-   </footer>
+   <SiteFooter locale={locale} year={currentYear}/>
   </div>
  );
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Anchor } from "lucide-react";
+import { BrandLogo } from "./brand-logo";
 import type { Locale } from "@/lib/i18n";
+
 export function SiteBrand({
   locale,
   href = `/${locale}`,
@@ -15,14 +16,22 @@ export function SiteBrand({
       aria-label="Vietnam Port Intelligence"
     >
       <span className="site-brand-icon">
-        <Anchor size={23} />
+        <BrandLogo size={25} />
       </span>
-      <span>
-        Vietnam Port
+      <span className="site-brand-text">
+        <span className="site-brand-title">
+          Vietnam Port
+          <span className="site-brand-pill" aria-hidden="true">
+            INTEL
+          </span>
+        </span>
         <span className="site-brand-tagline-desktop">
           {locale === "vi"
-            ? "Dữ liệu cảng & thương mại"
-            : "Port & trade intelligence"}
+            ? "Dữ liệu cảng biển & thương mại"
+            : "Maritime & trade intelligence"}
+        </span>
+        <span className="site-brand-tagline-mobile">
+          {locale === "vi" ? "Dữ liệu cảng biển" : "Port intelligence"}
         </span>
       </span>
     </Link>
