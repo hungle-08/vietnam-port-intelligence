@@ -1,5 +1,4 @@
 'use client';
-import Image from 'next/image';
 import {HomeHeader} from './home-header';
 import './home-hero.css';
 import './home-overview.css';
@@ -78,30 +77,6 @@ export function PortHome({
   setRegion(targetRegion);
   document.getElementById('directory')?.scrollIntoView({behavior:'smooth',block:'start'});
  }
-
- const regionCards:{id:Region;title:string;clusters:string;image:string;count:number}[]=[
-  {
-   id:'north',
-   title:vi?'Cụm cảng Miền Bắc':'Northern Port Cluster',
-   clusters:vi?'Hải Phòng · Lạch Huyện · Quảng Ninh':'Hai Phong · Lach Huyen · Quang Ninh',
-   image:'/images/php-haiphong-banner.jpg',
-   count:northCount,
-  },
-  {
-   id:'central',
-   title:vi?'Cụm cảng Miền Trung':'Central Port Cluster',
-   clusters:vi?'Đà Nẵng · Quy Nhơn · Nghệ Tĩnh':'Da Nang · Quy Nhon · Nghe Tinh',
-   image:'/images/region-central.jpg',
-   count:centralCount,
-  },
-  {
-   id:'south',
-   title:vi?'Cụm cảng Miền Nam':'Southern Port Cluster',
-   clusters:vi?'Cái Mép – Thị Vải · TP.HCM · Đồng Nai':'Cai Mep – Thi Vai · HCMC · Dong Nai',
-   image:'/images/region-south.jpg',
-   count:southCount,
-  },
- ];
 
  return <div className="port-site home-shell">
   <HomeHeader locale={locale} user={user} context={context.toString()}/>
@@ -193,35 +168,6 @@ export function PortHome({
        <p>{t.directoryIntro}</p>
       </div>
       <span className="source-tag">{t.sourceNote}</span>
-     </div>
-
-     <div className="region-corridor-grid" aria-label={vi?'Lọc nhanh theo cụm vùng biển':'Filter by maritime region'}>
-      {regionCards.map(card=>{
-       const active=region===card.id;
-       return (
-        <button
-         key={card.id}
-         type="button"
-         onClick={()=>setRegion(active?'all':card.id)}
-         aria-pressed={active}
-         className={`region-corridor-card${active?' is-active':''}`}
-        >
-         <Image
-          src={card.image}
-          alt={card.title}
-          fill
-          sizes="(min-width: 900px) 33vw, 100vw"
-          className="region-corridor-img"
-         />
-         <span className="region-corridor-scrim" aria-hidden="true"/>
-         <span className="region-corridor-body">
-          <span className="region-corridor-pill">{card.count} {vi?'cảng':'ports'}</span>
-          <strong>{card.title}</strong>
-          <small>{card.clusters}</small>
-         </span>
-        </button>
-       );
-      })}
      </div>
 
      <div className="directory-filters">

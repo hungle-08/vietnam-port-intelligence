@@ -16,23 +16,11 @@ export function SiteBrand({
       aria-label="Vietnam Port Intelligence"
     >
       <span className="site-brand-icon">
-        <BrandLogo size={25} />
+        <BrandLogo size={23} />
       </span>
-      <span className="site-brand-text">
-        <span className="site-brand-title">
-          Vietnam Port
-          <span className="site-brand-pill" aria-hidden="true">
-            INTEL
-          </span>
-        </span>
-        <span className="site-brand-tagline-desktop">
-          {locale === "vi"
-            ? "Dữ liệu cảng biển & thương mại"
-            : "Maritime & trade intelligence"}
-        </span>
-        <span className="site-brand-tagline-mobile">
-          {locale === "vi" ? "Dữ liệu cảng biển" : "Port intelligence"}
-        </span>
+      <span className="site-brand-wordmark">
+        <span className="site-brand-name">Vietnam Port</span>
+        <span className="site-brand-sub">INTELLIGENCE</span>
       </span>
     </Link>
   );

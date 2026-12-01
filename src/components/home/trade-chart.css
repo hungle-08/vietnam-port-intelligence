@@ -1,5 +1,5 @@
-.trade-section{--trade-export:#0b74c4;--trade-import:#1d4ed8;--trade-balance:#b06210;--trade-range-fill:#0ea5e922}
-.dark .trade-section{--trade-export:#58c1fa;--trade-import:#78a8ff;--trade-balance:#f5b74f;--trade-range-fill:#38bdf826}
+.trade-section{--trade-export:#0b74c4;--trade-import:#d99b00;--trade-balance:#059669;--trade-range-fill:#0ea5e922}
+.dark .trade-section{--trade-export:#38bdf8;--trade-import:#facc15;--trade-balance:#34d399;--trade-range-fill:#38bdf826}
 .trade-heading>p:not(.eyebrow){color:var(--muted-foreground)}
 .trade-line-card{margin-top:24px;border:1px solid var(--border);background:var(--card);border-radius:16px;overflow:hidden;position:relative}
 .trade-line-toolbar{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:20px 24px 14px;border-bottom:1px solid color-mix(in srgb,var(--border) 65%,transparent)}

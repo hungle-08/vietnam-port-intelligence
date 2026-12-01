@@ -1,19 +1,18 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import {ArrowLeft,ArrowUpRight,CalendarDays,LogOut,Play,Radio,ShieldCheck} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,CalendarDays,Play,Radio} from 'lucide-react';
 import {Suspense} from 'react';
 import {notFound} from 'next/navigation';
 import {connection} from 'next/server';
 import {SiteBrand} from '@/components/layout/site-brand';
 import {SiteFooter} from '@/components/layout/site-footer';
-import {UserIdentity} from '@/components/layout/user-identity';
+import {AccountMenu} from '@/components/layout/account-menu';
 import {ThemeToggle} from '@/components/theme/theme-toggle';
 import {PageSkeleton} from '@/components/loading/skeletons';
 import {FadeInView} from '@/components/ui/motion-primitives';
 import '@/components/home/home-overview.css';
 import './livestreams.css';
 import {isLocale,type Locale} from '@/lib/i18n';
-import {logout} from '@/lib/auth/actions';
 import {requireUser} from '@/lib/auth/session';
 import {getDb} from '@/lib/db';
 
@@ -34,26 +33,25 @@ async function LivestreamsContent({locale}:{locale:Locale}){
   <div className="port-site home-shell">
    <header className="home-header">
     <SiteBrand locale={locale}/>
-    <nav className="home-header-tools" aria-label={vi?'Điều hướng trang':'Page navigation'}>
-     <Link href={`/${locale}`} className="hidden rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-[var(--muted-foreground)] transition-colors hover:bg-[var(--muted)] hover:text-[var(--foreground)] md:inline-flex md:items-center md:gap-1.5">
-      <ArrowLeft size={14}/>{vi?'Trang chủ':'Home'}
-     </Link>
-     <ThemeToggle locale={locale}/>
-     <div className="home-language" aria-label={vi?'Chọn ngôn ngữ':'Language'}>
-      {(['vi','en'] as const).map(l=>(
-       <Link key={l} href={`/${l}/livestreams`} aria-current={l===locale?'page':undefined}>{l.toUpperCase()}</Link>
-      ))}
-     </div>
-     <div className="home-account">
-      <UserIdentity user={user}/>
-      <div className="home-account-actions">
-       {user.role==='admin'&&<Link href="/admin" className="home-admin"><ShieldCheck size={14}/>{vi?'Quản trị':'Admin'}</Link>}
-       <form action={logout.bind(null,locale)}>
-        <button type="submit" className="home-logout"><LogOut size={14}/>{vi?'Đăng xuất':'Sign out'}</button>
-       </form>
+    <nav className="home-desktop-nav" aria-label={vi?'Điều hướng trang':'Page navigation'}>
+     <Link href={`/${locale}#directory`}>{vi?'Hệ thống cảng':'Port network'}</Link>
+     <Link href={`/${locale}#vietnam-trade`}>{vi?'Xuất nhập khẩu':'Vietnam trade'}</Link>
+     <Link href={`/${locale}#shipping-lines`}>{vi?'Hãng tàu':'Shipping lines'}</Link>
+     <Link href={`/${locale}/livestreams`} aria-current="page">{vi?'Livestream':'Livestreams'}</Link>
+    </nav>
+    <div className="home-header-tools">
+     <div className="home-utility-group">
+      <ThemeToggle locale={locale}/>
+      <div className="home-language" aria-label={vi?'Chọn ngôn ngữ':'Language'}>
+       {(['vi','en'] as const).map(l=>(
+        <Link key={l} href={`/${l}/livestreams`} aria-current={l===locale?'page':undefined}>{l.toUpperCase()}</Link>
+       ))}
       </div>
      </div>
-    </nav>
+     <div className="home-account">
+      <AccountMenu user={user} locale={locale}/>
+     </div>
+    </div>
    </header>
 
    <main className="livestreams-main">

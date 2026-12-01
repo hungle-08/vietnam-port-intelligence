@@ -10,12 +10,12 @@ export function SiteFooter({locale,year}:{locale:Locale;year:string|number}){
   <footer className="vpi-footer" aria-label={vi?'Chân trang':'Site footer'}>
    <div className="vpi-footer-grid">
     <div className="vpi-footer-brand">
-     <Link href={`/${locale}`} className="vpi-footer-logo">
+     <Link href={`/${locale}`} className="vpi-footer-logo" aria-label="Vietnam Port Intelligence">
       <span className="site-brand-icon vpi-footer-mark"><BrandLogo size={22}/></span>
-      <div>
-       <strong>Vietnam Port Intelligence</strong>
-       <span>{vi?'Nền tảng dữ liệu cảng biển & thương mại':'Maritime & trade intelligence platform'}</span>
-      </div>
+      <span className="site-brand-wordmark">
+       <strong className="site-brand-name">Vietnam Port</strong>
+       <span className="site-brand-sub">INTELLIGENCE</span>
+      </span>
      </Link>
      <p className="vpi-footer-desc">
       {vi

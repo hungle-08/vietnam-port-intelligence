@@ -2,12 +2,11 @@ import Image from 'next/image';
 import {SiteBrand} from '@/components/layout/site-brand';
 import {BrandLogo} from '@/components/layout/brand-logo';
 import {SiteFooter} from '@/components/layout/site-footer';
-import {UserIdentity} from '@/components/layout/user-identity';
+import {AccountMenu} from '@/components/layout/account-menu';
 import {FadeInView} from '@/components/ui/motion-primitives';
 import Link from 'next/link';
-import {Anchor,ArrowLeft,ArrowUpRight,Building2,CalendarDays,Clock3,LogOut,Ship,ShieldCheck,MapPin,Info,TrendingUp} from 'lucide-react';
+import {Anchor,ArrowLeft,ArrowUpRight,Building2,CalendarDays,Clock3,Ship,MapPin,Info,TrendingUp} from 'lucide-react';
 import {ThemeToggle} from '@/components/theme/theme-toggle';
-import {logout} from '@/lib/auth/actions';
 import type {AccountUser} from '@/lib/auth/types';
 import {Table,TableBody,TableCell,TableHead,TableHeader,TableRow,TableFooter} from '@/components/ui/table';
 import {LachHuyenChart} from './lach-huyen-chart';
@@ -47,14 +46,21 @@ export function PhpReport({locale,today,year,currentYear,report,contributions,me
  return <div className="port-site php-report-site">
   <header className="home-header">
    <SiteBrand locale={locale}/>
-   <nav className="php-header-tools" aria-label={t.title}>
-    <Link className="php-header-directory" href={`/${locale}#directory`}>{vi?'Hệ thống cảng':'Port network'}</Link>
-    <ThemeToggle locale={locale}/>
-    <div className="home-language" aria-label={vi?'Chọn ngôn ngữ':'Language'}>
-     {(['vi','en'] as const).map(l=><Link key={l} href={`/${l}/ports/PHP?year=${year}`} aria-current={l===locale?'page':undefined}>{l.toUpperCase()}</Link>)}
-    </div>
-    {user&&<div className="home-account php-header-account"><UserIdentity user={user}/><div className="home-account-actions">{user.role==='admin'&&<Link href="/admin" className="home-admin"><ShieldCheck size={14}/>{vi?'Quản trị':'Admin'}</Link>}<form action={logout.bind(null,locale)}><button type="submit" className="home-logout"><LogOut size={14}/>{vi?'Đăng xuất':'Sign out'}</button></form></div></div>}
+   <nav className="home-desktop-nav" aria-label={t.title}>
+    <Link href={`/${locale}#directory`}>{vi?'Hệ thống cảng':'Port network'}</Link>
+    <Link href={`/${locale}#vietnam-trade`}>{vi?'Xuất nhập khẩu':'Vietnam trade'}</Link>
+    <Link href={`/${locale}#shipping-lines`}>{vi?'Hãng tàu':'Shipping lines'}</Link>
+    <Link href={`/${locale}/livestreams`}>{vi?'Livestream':'Livestreams'}</Link>
    </nav>
+   <div className="home-header-tools">
+    <div className="home-utility-group">
+     <ThemeToggle locale={locale}/>
+     <div className="home-language" aria-label={vi?'Chọn ngôn ngữ':'Language'}>
+      {(['vi','en'] as const).map(l=><Link key={l} href={`/${l}/ports/PHP?year=${year}`} aria-current={l===locale?'page':undefined}>{l.toUpperCase()}</Link>)}
+     </div>
+    </div>
+    {user&&<div className="home-account php-header-account"><AccountMenu user={user} locale={locale}/></div>}
+   </div>
   </header>
 
   <main className="php-report-main">

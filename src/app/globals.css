@@ -170,6 +170,7 @@
 html {scroll-behavior: smooth; background: var(--background);}
 body {
   min-height: 100svh;
+  overflow-x: clip;
   background-color: var(--background, #f7fafe);
   background-image: var(--page-background, none);
   background-attachment: fixed;
@@ -1520,23 +1521,20 @@ g[role="button"] {
 .shipping-live-status{padding:24px;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--muted-foreground);font-size:13px;line-height:1.7}.shipping-live-status button{margin-top:12px;padding:8px 16px;border:1px solid var(--border);border-radius:8px;color:var(--foreground);cursor:pointer}.shipping-live-status button:focus-visible{outline:2px solid var(--ocean-link);outline-offset:3px}
 
 /* Shared identity and controls on public, authentication and admin headers. */
-.site-brand{display:inline-flex;align-items:center;gap:11px;flex-shrink:0;font-size:17px;font-weight:700;letter-spacing:-.025em;line-height:1.25;color:var(--foreground)}
-.site-brand-icon{display:grid;place-items:center;flex-shrink:0;width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#0284c7,#094a80);border:1px solid color-mix(in srgb,var(--primary) 80%,transparent);color:var(--primary-foreground);box-shadow:0 4px 12px color-mix(in srgb,var(--primary) 26%,transparent)}
-.site-brand-text{display:flex;flex-direction:column;min-width:0}
-.site-brand-title{display:inline-flex;align-items:center;gap:7px;font-weight:700;letter-spacing:-.025em}
-.site-brand-pill{display:inline-flex;align-items:center;padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--primary) 12%,var(--card));border:1px solid color-mix(in srgb,var(--primary) 28%,var(--border));color:var(--ocean-link);font-size:9.5px;font-weight:800;letter-spacing:.12em;line-height:1.2}
-.site-brand-tagline-desktop,.site-brand-tagline-mobile{display:block;margin-top:3px;font-size:11.5px;font-weight:450;letter-spacing:0;color:var(--muted-foreground)}
+.site-brand{display:inline-flex;align-items:center;gap:11px;flex-shrink:0;color:var(--foreground);transition:opacity .15s ease}
+.site-brand:hover{opacity:.92}
+.site-brand-icon{display:grid;place-items:center;flex-shrink:0;width:38px;height:38px;border-radius:11px;background:linear-gradient(145deg,#0284c7,#094a80);border:1px solid color-mix(in srgb,var(--primary) 75%,transparent);color:var(--primary-foreground);box-shadow:0 4px 12px color-mix(in srgb,var(--primary) 24%,transparent)}
+.site-brand-wordmark{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;line-height:1}
+.site-brand-name{display:block;font-size:16.5px;font-weight:750;letter-spacing:-.025em;color:var(--foreground);white-space:nowrap}
+.site-brand-sub{display:block;font-size:9.5px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--ocean-link);white-space:nowrap}
 .home-language{display:flex;align-items:center;padding:3px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:var(--card)}
 .home-language a{display:grid;place-items:center;min-width:32px;min-height:32px;padding:4px 6px;border-radius:5px;color:var(--muted-foreground)}
 .home-language a[aria-current]{color:var(--accent-foreground);background:var(--accent);font-weight:600}
 .theme-toggle span{display:none}.theme-toggle:focus-visible,.home-language a:focus-visible,.site-brand:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
 .auth-header-controls{gap:12px}.site-header{min-height:88px}.auth-intro{font-size:14px}.auth-field input{font-size:16px}
-@media(max-width:600px){.site-brand{gap:8px;font-size:15px}.site-brand-icon{width:36px;height:36px;border-radius:10px}.site-brand>span:last-child{min-width:0;max-width:110px}.site-brand>span:last-child>span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.auth-header{padding-block:20px}.auth-header-controls{gap:6px}.home-language a{min-width:29px;padding:4px}.theme-toggle{flex-shrink:0}.site-header{min-height:78px}}
+@media(max-width:600px){.site-brand{gap:9px}.site-brand-icon{width:34px;height:34px;border-radius:10px}.site-brand-name{font-size:15px}.site-brand-sub{font-size:8.5px;letter-spacing:.2em}.auth-header{padding-block:20px}.auth-header-controls{gap:6px}.home-language a{min-width:29px;padding:4px}.theme-toggle{flex-shrink:0}.site-header{min-height:78px}}
 /* Labels compensate for SVG scaling on small viewports; the map stays fixed. */
 @media(max-width:800px){.port-map .map-port-label{font-size:19px;transform:translate(8px,2px)}.port-map .map-port-count{font-size:17px}.port-map .map-island-label{font-size:24px;transform:translateX(-44px)}.port-map .map-island-caption{font-size:19px;transform:translate(-44px,9px)}.port-map .map-port-core{r:10px}.port-map .map-port-core:has(+.map-port-count){r:16px}.port-map .map-port-target{r:32px}}
-
-.site-brand .site-brand-tagline-mobile{display:none}
-@media(max-width:600px){.site-brand .site-brand-tagline-desktop{display:none}.site-brand .site-brand-tagline-mobile{display:block}}
 
 .carrier-fleet>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 @media(max-width:720px){.shipping-axis>div>span:not(:first-child):not(:last-child){display:none}.carrier-fleet{gap:2px 8px}.carrier-fleet i{display:none}.carrier-identity a{overflow-wrap:anywhere}}
