@@ -35,8 +35,7 @@ async function LivestreamsContent({locale}:{locale:Locale}){
     <SiteBrand locale={locale}/>
     <nav className="home-desktop-nav" aria-label={vi?'Điều hướng trang':'Page navigation'}>
      <Link href={`/${locale}#directory`}>{vi?'Hệ thống cảng':'Port network'}</Link>
-     <Link href={`/${locale}#vietnam-trade`}>{vi?'Xuất nhập khẩu':'Vietnam trade'}</Link>
-     <Link href={`/${locale}#shipping-lines`}>{vi?'Hãng tàu':'Shipping lines'}</Link>
+     <Link href={`/${locale}/port/news`}>{vi?'Tin tức':'News'}</Link>
      <Link href={`/${locale}/livestreams`} aria-current="page">{vi?'Livestream':'Livestreams'}</Link>
     </nav>
     <div className="home-header-tools">

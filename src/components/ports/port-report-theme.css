@@ -1,0 +1,644 @@
+/* ==========================================================================
+   Shared Port Detail Theme (PHP & CDN) — Refined Maritime Light & Dark Polish
+   Applies to .php-report-site (used by both PHP and CDN detail pages).
+   ========================================================================== */
+
+.php-report-site {
+  --port-surface: #ffffff;
+  --port-surface-subtle: #f5f8fc;
+  --port-surface-tint: #eef5fc;
+  --port-border: #d9e4f0;
+  --port-border-strong: #c2d4e7;
+  --port-ink-strong: #0c1b2e;
+  --port-ink-body: #334a63;
+  --port-ink-muted: #5b7088;
+  --port-accent: #0270b8;
+  --port-accent-hover: #035a96;
+  --port-accent-soft: #e6f3ff;
+  --port-card-shadow: 0 1px 2px rgba(12, 27, 46, 0.04), 0 6px 20px rgba(12, 27, 46, 0.035);
+  --port-control-shadow: 0 1px 3px rgba(12, 27, 46, 0.08);
+}
+
+.dark .php-report-site {
+  --port-surface: var(--card);
+  --port-surface-subtle: color-mix(in srgb, var(--secondary) 75%, var(--card));
+  --port-surface-tint: color-mix(in srgb, var(--primary) 12%, var(--card));
+  --port-border: var(--border);
+  --port-border-strong: color-mix(in srgb, var(--primary) 30%, var(--border));
+  --port-ink-strong: var(--foreground);
+  --port-ink-body: color-mix(in srgb, var(--foreground) 80%, var(--muted-foreground));
+  --port-ink-muted: var(--muted-foreground);
+  --port-accent: var(--ocean-link);
+  --port-accent-hover: var(--primary-hover);
+  --port-accent-soft: color-mix(in srgb, var(--primary) 16%, var(--card));
+  --port-card-shadow: 0 2px 12px rgba(0, 0, 0, 0.24);
+  --port-control-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+/* 1. Back Pill & Typography Hierarchy */
+.php-report-site .admin-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--port-border);
+  background: var(--port-surface);
+  color: var(--port-ink-body);
+  font-weight: 550;
+  box-shadow: 0 1px 2px rgba(12, 27, 46, 0.04);
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.php-report-site .admin-back:hover {
+  border-color: var(--port-border-strong);
+  background: var(--port-surface-subtle);
+  color: var(--port-accent);
+}
+
+.php-report-site .eyebrow {
+  color: var(--port-accent);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.php-report-site .php-hero-banner .eyebrow {
+  color: #7dd3fc;
+}
+
+/* 2. Hero Banner Polish */
+.php-report-site .php-report-heading.php-hero-banner {
+  border-color: rgba(12, 68, 122, 0.28);
+  box-shadow: 0 12px 32px rgba(7, 35, 66, 0.16);
+}
+.php-report-site .php-hero-terminal-pill {
+  background: rgba(6, 28, 54, 0.72);
+  border-color: rgba(186, 230, 253, 0.24);
+  color: #f8fbff;
+}
+.php-report-site .php-hero-terminal-pill i {
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16);
+}
+/* Brighten terminal pills on dark hero banner so every dot pops cleanly */
+.php-report-site .php-hero-banner {
+  --port-tan-vu: #38bdf8;
+  --port-hoang-dieu: #2dd4bf;
+  --port-chua-ve: #a5b4fc;
+  --port-htit: #fbbf24;
+  --port-dinh-vu: #fb7185;
+  --cdn-berth-ts4: #38bdf8;
+  --cdn-berth-ts3: #fbbf24;
+  --cdn-berth-ts5: #a5b4fc;
+  --cdn-berth-ts1: #2dd4bf;
+  --cdn-berth-ts2: #fb7185;
+}
+
+/* 3. System Tabs & Overview Sub-tabs — Elevated Segmented Controls */
+.php-report-site .php-system-tab-list {
+  padding: 5px;
+  background: var(--port-surface-subtle);
+  border: 1px solid var(--port-border);
+  border-radius: 13px;
+  box-shadow: inset 0 1px 2px rgba(12, 27, 46, 0.04);
+  margin-bottom: 24px;
+}
+.php-report-site .php-system-tab {
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 9px;
+  color: var(--port-ink-muted);
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.php-report-site .php-system-tab:hover:not([data-active]) {
+  color: var(--port-ink-strong);
+  background: color-mix(in srgb, var(--port-surface) 60%, transparent);
+}
+.php-report-site .php-system-tab[data-active] {
+  background: var(--port-surface);
+  color: var(--port-ink-strong);
+  font-weight: 650;
+  border-color: var(--port-border-strong);
+  box-shadow: var(--port-control-shadow);
+}
+.php-report-site .php-system-tab[data-active] svg {
+  color: var(--port-accent);
+}
+
+.php-report-site .php-detail-tab-list {
+  gap: 4px;
+  padding: 4px;
+  background: var(--port-surface-subtle);
+  border: 1px solid var(--port-border);
+  border-radius: 11px;
+  width: fit-content;
+  margin-bottom: 24px;
+}
+.php-report-site .php-detail-tab {
+  padding: 8px 16px;
+  font-size: 12.5px;
+  font-weight: 650;
+  border-radius: 8px;
+  color: var(--port-ink-muted);
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.php-report-site .php-detail-tab:hover:not([data-active]) {
+  color: var(--port-ink-strong);
+}
+.php-report-site .php-detail-tab[data-active] {
+  background: var(--port-accent);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(2, 112, 184, 0.24);
+}
+.php-report-site .php-detail-tab[data-active] svg {
+  color: #ffffff;
+}
+
+/* 4. Unified Card Surface & Elevation */
+.php-report-site .php-company-overview,
+.php-report-site .terminal-profile,
+.php-report-site .terminal-facts,
+.php-report-site .terminal-ownership,
+.php-report-site .terminal-dwt-card,
+.php-report-site .lh-port-key > div,
+.php-report-site .lh-chart-card,
+.php-report-site .php-today-arrivals,
+.php-report-site .php-contribution,
+.php-report-site .php-monthly-table,
+.php-report-site .php-data-provenance,
+.php-report-site .php-news-toolbar,
+.php-report-site .php-news-card {
+  background: var(--port-surface);
+  border-color: var(--port-border);
+  box-shadow: var(--port-card-shadow);
+}
+
+/* 5. Company Overview & Terminal Detail Cards */
+.php-report-site .php-company-overview {
+  border-radius: 16px;
+  padding: 20px 24px;
+}
+.php-report-site .php-company-overview h2 {
+  color: var(--port-ink-strong);
+  font-weight: 650;
+}
+.php-report-site .php-company-overview p:not(.eyebrow) {
+  color: var(--port-ink-body);
+}
+.php-report-site .php-company-facts {
+  border-left-color: var(--port-border);
+  color: var(--port-ink-body);
+  font-weight: 550;
+}
+.php-report-site .php-company-facts svg {
+  color: var(--port-accent);
+}
+.php-report-site .php-scope-details summary {
+  color: var(--port-accent);
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.php-report-site .php-scope-details p {
+  color: var(--port-ink-body);
+  line-height: 1.75;
+}
+
+.php-report-site .terminal-profile {
+  border-radius: 18px;
+}
+.php-report-site .terminal-profile-copy h2,
+.php-report-site .terminal-facts-heading h3,
+.php-report-site .terminal-ownership h3,
+.php-report-site .terminal-dwt-heading h2,
+.php-report-site .lh-heading h2 {
+  color: var(--port-ink-strong);
+}
+.php-report-site .terminal-ticker {
+  border-color: color-mix(in srgb, var(--port-accent) 28%, var(--port-border));
+  background: var(--port-accent-soft);
+  color: var(--port-accent);
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+.php-report-site .terminal-role {
+  color: var(--port-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.php-report-site .terminal-description {
+  color: var(--port-ink-body);
+  line-height: 1.78;
+}
+.php-report-site .terminal-profile dt {
+  color: var(--port-ink-muted);
+  font-weight: 600;
+}
+.php-report-site .terminal-profile dd {
+  color: var(--port-ink-strong);
+  font-size: 13px;
+  font-weight: 500;
+}
+.php-report-site .terminal-source {
+  color: var(--port-accent);
+  font-weight: 600;
+}
+.php-report-site .terminal-source:hover {
+  color: var(--port-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.php-report-site .terminal-fact dt {
+  color: var(--port-ink-muted);
+  font-weight: 600;
+}
+.php-report-site .terminal-fact dd {
+  color: var(--port-ink-strong);
+}
+.php-report-site .terminal-fact p,
+.php-report-site .terminal-capacity-note,
+.php-report-site .terminal-ownership-note {
+  color: var(--port-ink-body);
+}
+.php-report-site .terminal-capacity-note {
+  background: var(--port-surface-subtle);
+  border-color: var(--port-border);
+}
+.php-report-site .terminal-ownership {
+  border-radius: 16px;
+  margin-bottom: 28px;
+}
+.php-report-site .terminal-owner > div:first-child {
+  font-size: 12.5px;
+  color: var(--port-ink-strong);
+  font-weight: 550;
+}
+.php-report-site .terminal-owner strong {
+  color: var(--port-ink-strong);
+  font-weight: 700;
+}
+.php-report-site .terminal-owner-track {
+  height: 6px;
+  background: var(--port-surface-subtle);
+  border: 1px solid color-mix(in srgb, var(--port-border) 70%, transparent);
+}
+
+/* 6. Today's Arrivals Card & Table */
+.php-report-site .php-today-arrivals {
+  border-radius: 16px;
+  padding: 22px 24px;
+}
+.php-report-site .php-today-arrivals h2 {
+  color: var(--port-ink-strong);
+}
+.php-report-site .php-today-arrivals-icon {
+  background: var(--port-accent-soft);
+  border-color: color-mix(in srgb, var(--port-accent) 24%, var(--port-border));
+  color: var(--port-accent);
+}
+.php-report-site .php-today-arrivals-date {
+  background: var(--port-surface-subtle);
+  border-color: var(--port-border);
+  color: var(--port-ink-body);
+  font-weight: 550;
+}
+.php-report-site .php-today-arrivals-count {
+  background: var(--port-accent-soft);
+  border-color: color-mix(in srgb, var(--port-accent) 30%, var(--port-border));
+  color: var(--port-accent);
+  font-weight: 700;
+}
+.php-report-site .php-today-arrivals-intro {
+  color: var(--port-ink-body);
+}
+.php-report-site .php-today-arrivals-table {
+  border-color: var(--port-border);
+  border-radius: 12px;
+}
+.php-report-site .php-today-arrivals-table th {
+  background: var(--port-surface-subtle);
+  color: var(--port-ink-muted);
+  font-weight: 650;
+}
+.php-report-site .php-today-arrivals-table tbody tr:hover {
+  background: var(--port-surface-tint);
+}
+.php-report-site .php-today-arrival-vessel {
+  color: var(--port-ink-strong);
+  font-weight: 650;
+}
+.php-report-site .php-today-arrivals-footer > a {
+  color: var(--port-accent);
+  font-weight: 600;
+}
+
+/* 7. Activity Report Toolbar, Year Select & Solid Primary Button */
+.php-report-site .php-overview-toolbar h2 {
+  color: var(--port-ink-strong);
+  font-size: 20px;
+  font-weight: 650;
+}
+.php-report-site .php-overview-toolbar p {
+  color: var(--port-ink-muted);
+  font-size: 13px;
+}
+.php-report-site .report-year-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 14px;
+  border: 1px solid var(--port-border);
+  border-radius: 11px;
+  background: var(--port-surface);
+  box-shadow: var(--port-card-shadow);
+}
+.php-report-site .report-year-form label {
+  color: var(--port-ink-muted);
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.php-report-site .report-year-form select {
+  background: var(--port-surface-subtle);
+  border: 1px solid var(--port-border);
+  border-radius: 7px;
+  padding: 5px 10px;
+  color: var(--port-ink-strong);
+  font-weight: 650;
+  font-size: 13px;
+  cursor: pointer;
+}
+.php-report-site .report-year-form button {
+  background: var(--port-accent);
+  color: #ffffff;
+  border-color: var(--port-accent);
+  font-weight: 650;
+  border-radius: 8px;
+  padding-inline: 14px;
+  box-shadow: 0 1px 3px rgba(2, 112, 184, 0.24);
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+.php-report-site .report-year-form button:hover:not(:disabled) {
+  background: var(--port-accent-hover);
+  border-color: var(--port-accent-hover);
+  color: #ffffff;
+}
+
+/* 8. 4-Card KPI Strip — Balanced Neutral Surfaces + Clean Hierarchy */
+.php-report-site .php-report-summary.php-report-summary-4 > div {
+  position: relative;
+  overflow: hidden;
+  background: var(--port-surface);
+  border: 1px solid var(--port-border);
+  border-radius: 14px;
+  padding: 20px 22px;
+  box-shadow: var(--port-card-shadow);
+}
+.php-report-site .php-report-summary.php-report-summary-4 > div:first-child {
+  background: linear-gradient(150deg, var(--port-surface-tint) 0%, var(--port-surface) 58%);
+  border-color: var(--port-border);
+  box-shadow: var(--port-card-shadow), inset 0 3px 0 0 var(--port-accent);
+}
+.php-report-site .php-report-summary > div > svg {
+  color: var(--port-accent);
+}
+.php-report-site .php-report-summary > div > span {
+  color: var(--port-ink-muted);
+  font-weight: 600;
+  font-size: 12.5px;
+}
+.php-report-site .php-report-summary strong {
+  color: var(--port-ink-strong);
+  font-weight: 700;
+}
+.php-report-site .php-report-summary strong small {
+  color: var(--port-ink-muted);
+  font-weight: 600;
+}
+.php-report-site .php-kpi-meta {
+  color: var(--port-ink-muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+/* Metric Definition Info Banner */
+.php-report-site .php-metric-definition {
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--port-border);
+  background: var(--port-surface-subtle);
+  color: var(--port-ink-body);
+  font-size: 12.5px;
+  line-height: 1.7;
+  margin-bottom: 30px;
+}
+.php-report-site .php-metric-definition svg {
+  color: var(--port-accent);
+}
+
+/* 9. Monthly Section & Stacked Chart */
+.php-report-site .php-monthly-heading h2 {
+  color: var(--port-ink-strong);
+}
+.php-report-site .php-monthly-heading p:not(.eyebrow) {
+  color: var(--port-ink-muted);
+}
+.php-report-site .php-section-year {
+  background: var(--port-surface);
+  border-color: var(--port-border);
+  color: var(--port-ink-strong);
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 6px 12px;
+  box-shadow: 0 1px 2px rgba(12, 27, 46, 0.04);
+}
+.php-report-site .php-contribution {
+  border-radius: 16px;
+  padding: 24px 26px;
+}
+.php-report-site .php-contribution-heading h3 {
+  color: var(--port-ink-strong);
+}
+.php-report-site .php-contribution-heading p {
+  color: var(--port-ink-muted);
+}
+
+/* Solid Primary Segmented Switches (Monthly Chart, Lach Huyen, News Topics) */
+.php-report-site .php-chart-switch,
+.php-report-site .lh-toolbar > div,
+.php-report-site .php-news-topics {
+  padding: 4px;
+  border: 1px solid var(--port-border);
+  border-radius: 11px;
+  background: var(--port-surface-subtle);
+}
+.php-report-site .php-chart-switch button,
+.php-report-site .lh-toolbar > div button,
+.php-report-site .php-news-topics button {
+  padding: 8px 15px;
+  border-radius: 8px;
+  color: var(--port-ink-muted);
+  font-size: 12.5px;
+  font-weight: 650;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.php-report-site .php-chart-switch button:hover:not([aria-pressed='true']),
+.php-report-site .lh-toolbar > div button:hover:not([aria-pressed='true']),
+.php-report-site .php-news-topics button:hover:not([aria-pressed='true']) {
+  color: var(--port-ink-strong);
+}
+.php-report-site .php-chart-switch button[aria-pressed='true'],
+.php-report-site .lh-toolbar > div button[aria-pressed='true'],
+.php-report-site .php-news-topics button[aria-pressed='true'] {
+  background: var(--port-accent);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(2, 112, 184, 0.25);
+}
+
+.php-report-site .lh-toolbar .lh-reset,
+.php-report-site .terminal-dwt-toolbar button,
+.php-report-site .php-news-refresh {
+  padding: 7px 12px;
+  border: 1px solid var(--port-border);
+  border-radius: 9px;
+  background: var(--port-surface);
+  color: var(--port-ink-body);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(12, 27, 46, 0.04);
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.php-report-site .lh-toolbar .lh-reset:hover,
+.php-report-site .terminal-dwt-toolbar button:hover,
+.php-report-site .php-news-refresh:hover {
+  border-color: var(--port-border-strong);
+  background: var(--port-surface-subtle);
+  color: var(--port-accent);
+}
+
+/* Chart Legend Chips */
+.php-report-site .php-chart-legend li {
+  background: var(--port-surface);
+  border-color: var(--port-border);
+  border-radius: 9px;
+  padding: 8px 13px;
+  box-shadow: 0 1px 2px rgba(12, 27, 46, 0.03);
+}
+.php-report-site .php-chart-legend strong {
+  color: var(--port-ink-strong);
+  font-weight: 600;
+}
+.php-report-site .php-chart-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.php-report-site .php-chart-axis {
+  fill: var(--port-ink-muted);
+}
+.php-report-site .php-chart-bar-total {
+  fill: var(--port-ink-body);
+  font-weight: 650;
+}
+.php-report-site .php-chart-month-label {
+  fill: var(--port-ink-strong);
+}
+.php-report-site .php-chart-month-label.is-current {
+  fill: var(--port-accent);
+}
+.php-report-site .php-chart-current {
+  fill: color-mix(in srgb, var(--port-accent) 7%, transparent);
+  stroke: color-mix(in srgb, var(--port-accent) 42%, transparent);
+}
+
+/* Wider, non-wrapping chart hover tooltip */
+.php-report-site .php-chart-tooltip {
+  width: 296px;
+  border-color: var(--port-border-strong);
+  box-shadow: 0 14px 36px rgba(12, 27, 46, 0.14);
+}
+.php-report-site .php-chart-tooltip b {
+  white-space: nowrap;
+  color: var(--port-ink-strong);
+}
+.php-report-site .php-chart-tooltip span {
+  white-space: nowrap;
+  color: var(--port-ink-body);
+}
+
+/* Full-width chart footnote divider */
+.php-report-site .php-contribution > .php-report-note {
+  max-width: none;
+  width: 100%;
+  color: var(--port-ink-muted);
+  border-top-color: var(--port-border);
+}
+
+/* 10. Monthly Summary Table & Semantic Status Badges */
+.php-report-site .php-table-heading h3 {
+  color: var(--port-ink-strong);
+}
+.php-report-site .php-monthly-table {
+  border-radius: 14px;
+  overflow-x: auto;
+  border: 1px solid var(--port-border);
+}
+.php-report-site .php-monthly-table th {
+  background: var(--port-surface-subtle);
+  color: var(--port-ink-muted);
+  font-weight: 650;
+  font-size: 12px;
+}
+.php-report-site .php-monthly-table td {
+  color: var(--port-ink-body);
+}
+.php-report-site .php-monthly-table td.font-medium {
+  color: var(--port-ink-strong);
+  font-weight: 600;
+}
+.php-report-site .php-monthly-table tfoot td {
+  background: var(--port-surface-subtle);
+  color: var(--port-ink-strong);
+  font-weight: 700;
+}
+.php-report-site .php-monthly-table tbody tr.php-current-row {
+  background: color-mix(in srgb, var(--port-accent-soft) 55%, var(--port-surface));
+}
+.php-report-site .php-monthly-table tbody tr:hover {
+  background: var(--port-surface-tint);
+}
+
+:root:not(.dark) .php-report-site .php-month-status {
+  font-weight: 650;
+  border-radius: 999px;
+}
+:root:not(.dark) .php-report-site .php-month-status[data-status='complete'] {
+  color: #047857;
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+:root:not(.dark) .php-report-site .php-month-status[data-status='collecting'] {
+  color: #0369a1;
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+}
+:root:not(.dark) .php-report-site .php-month-status[data-status='incomplete'] {
+  color: #b45309;
+  background: #fffbeb;
+  border-color: #fcd34d;
+  border-style: solid;
+}
+:root:not(.dark) .php-report-site .php-month-status[data-status='no-data'],
+:root:not(.dark) .php-report-site .php-month-status[data-status='future'] {
+  color: #64748b;
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+.php-report-site .php-data-provenance {
+  border-radius: 12px;
+  color: var(--port-ink-muted);
+}
+.php-report-site .php-data-provenance a {
+  color: var(--port-accent);
+  font-weight: 600;
+}

@@ -6,6 +6,7 @@ const LOGIN_PATHS=new Set(['/vi/login','/en/login']);
 
 export function proxy(request:NextRequest){
  const pathname=request.nextUrl.pathname.replace(/\/+$/,'')||'/';
+ if(pathname==='/port/news')return NextResponse.redirect(new URL('/vi/port/news',request.url));
  if(LOGIN_PATHS.has(pathname))return NextResponse.next();
  const token=request.cookies.get(SESSION_COOKIE)?.value;
  if(token&&SESSION_TOKEN_PATTERN.test(token))return NextResponse.next();

@@ -3,10 +3,12 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {it,expect,vi} from 'vitest';
 vi.mock('../src/lib/auth/actions',()=>({logout:async()=>{}}));
 import {HomeHeader} from '../src/components/home/home-header';
-it('links the main navigation to the three available home sections and preserves language context without registration links',()=>{
+it('links the main navigation to Port network, News, and Livestreams without trade/carrier anchors or registration links',()=>{
  const html=renderToStaticMarkup(createElement(HomeHeader,{locale:'vi',user:null,context:'q=PHP'}));
- for(const href of ['#directory','#vietnam-trade','#shipping-lines','/vi/login','/en?q=PHP'])expect(html).toContain(`href="${href}"`);
- expect(html).toContain('Hệ thống cảng');expect(html).not.toContain('/vi/register');expect(html).not.toContain('Tạo tài khoản');expect(html).not.toContain('href="/admin"');
+ for(const href of ['#directory','/vi/port/news','/vi/livestreams','/vi/login','/en?q=PHP'])expect(html).toContain(`href="${href}"`);
+ expect(html).toContain('Hệ thống cảng');expect(html).toContain('Tin tức');
+ expect(html).not.toContain('#vietnam-trade');expect(html).not.toContain('#shipping-lines');
+ expect(html).not.toContain('/vi/register');expect(html).not.toContain('Tạo tài khoản');expect(html).not.toContain('href="/admin"');
 });
 it('shows admin access only to an admin, displays user avatar with username and email, and translates the header',()=>{
  const user={id:'id',name:'Admin',email:'admin@example.test',role:'admin' as const};

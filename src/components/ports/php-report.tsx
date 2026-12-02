@@ -17,7 +17,7 @@ import type {TerminalHistory} from '@/lib/php/terminal-history';
 import type {RegionalMonth} from '@/lib/php/lach-huyen';
 import {PhpContributionChart} from './php-contribution-chart';
 import {PhpTodayArrivals} from './php-today-arrivals';
-import {PhpDetailTabs,PhpOverviewTabs} from './php-detail-tabs';
+import {PhpDetailTabs} from './php-detail-tabs';
 import {ReportYearSelect} from './report-year-select';
 import {phpMessages} from '@/lib/php/messages';
 import type {Locale} from '@/lib/i18n';
@@ -26,6 +26,7 @@ import type {getPhpReportMetadata} from '@/lib/php/repository';
 import {PHP_SOURCE} from '@/lib/php/config';
 import '@/components/home/home-overview.css';
 import './php-report.css';
+import './port-report-theme.css';
 
 type Report=ReturnType<typeof aggregatePhpMonths>;
 type ReportMetadata=Awaited<ReturnType<typeof getPhpReportMetadata>>;
@@ -48,8 +49,7 @@ export function PhpReport({locale,today,year,currentYear,report,contributions,me
    <SiteBrand locale={locale}/>
    <nav className="home-desktop-nav" aria-label={t.title}>
     <Link href={`/${locale}#directory`}>{vi?'Hệ thống cảng':'Port network'}</Link>
-    <Link href={`/${locale}#vietnam-trade`}>{vi?'Xuất nhập khẩu':'Vietnam trade'}</Link>
-    <Link href={`/${locale}#shipping-lines`}>{vi?'Hãng tàu':'Shipping lines'}</Link>
+    <Link href={`/${locale}/port/news`}>{vi?'Tin tức':'News'}</Link>
     <Link href={`/${locale}/livestreams`}>{vi?'Livestream':'Livestreams'}</Link>
    </nav>
    <div className="home-header-tools">
@@ -124,10 +124,8 @@ export function PhpReport({locale,today,year,currentYear,report,contributions,me
      </div>
     </section>
 
-    <PhpOverviewTabs locale={locale}>
-     <>
-      <PhpTodayArrivals locale={locale} day={today} data={todayArrivals} loadError={todayLoadError}/>
-      {loadError?<section className="php-report-error" role="alert"><p>{t.error}</p><Link href={`/${locale}/ports/PHP?year=${year}`}>{t.retry}<ArrowUpRight size={15}/></Link></section>:<>
+    <PhpTodayArrivals locale={locale} day={today} data={todayArrivals} loadError={todayLoadError}/>
+    {loadError?<section className="php-report-error" role="alert"><p>{t.error}</p><Link href={`/${locale}/ports/PHP?year=${year}`}>{t.retry}<ArrowUpRight size={15}/></Link></section>:<>
        <div className="php-overview-toolbar">
         <div>
          <h2>{vi?'Báo cáo hoạt động':'Activity report'}</h2>
@@ -187,8 +185,6 @@ export function PhpReport({locale,today,year,currentYear,report,contributions,me
         <div className="php-data-provenance"><a href={PHP_SOURCE} target="_blank" rel="noreferrer">{t.source}<ArrowUpRight size={13}/></a>{metadata.updatedAt&&<span>{t.updated}: {formatDate(metadata.updatedAt)}</span>}</div>
        </section>
       </>}
-     </>
-    </PhpOverviewTabs>
    </PhpDetailTabs>
   </main>
   <SiteFooter locale={locale} year={currentYear}/>

@@ -17,18 +17,25 @@ export const ADMIN_NAV_GROUPS=[
    },
   ],
  },
- {
-  label:'Dữ liệu & Đồng bộ',
-  items:[
-   {
-    href:'/admin/php',
-    title:'Kế hoạch tàu & tổng DWT vào cảng',
-    description:'PHP · Cảng Hải Phòng',
-    icon:'ship' as const,
-    soon:false,
-   },
-  ],
- },
+  {
+   label:'Dữ liệu & Đồng bộ',
+   items:[
+    {
+     href:'/admin/php',
+     title:'Kế hoạch tàu & tổng DWT vào cảng',
+     description:'PHP · Cảng Hải Phòng',
+     icon:'ship' as const,
+     soon:false,
+    },
+    {
+     href:'/admin/cdn',
+     title:'Kế hoạch tàu & tổng DWT vào cảng (CDN)',
+     description:'CDN · Cảng Đà Nẵng',
+     icon:'ship' as const,
+     soon:false,
+    },
+   ],
+  },
  {
   label:'Cấu hình khác',
   items:[

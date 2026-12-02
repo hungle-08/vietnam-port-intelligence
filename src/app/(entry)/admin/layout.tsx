@@ -1,5 +1,6 @@
 import {Suspense,type ReactNode} from 'react';
 import Link from 'next/link';
+import {connection} from 'next/server';
 import {ArrowLeft,LogOut} from 'lucide-react';
 import {SiteBrand} from '@/components/layout/site-brand';
 import {UserIdentity} from '@/components/layout/user-identity';
@@ -17,6 +18,7 @@ export const metadata={
 };
 
 async function AdminShell({children}:{children:ReactNode}){
+ await connection();
  const user=await requireAdmin();
  return (
   <div className="admin-workspace">

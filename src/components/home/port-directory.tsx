@@ -33,29 +33,33 @@ const REGION_FALLBACK_PHOTO:Record<Region,string>={
  south:'/images/region-south.jpg',
 };
 
+const LIVE_PORT_ORDER=['PHP','CDN'] as const;
+
 export function PortDirectory({
  ports,
  locale,
  selectedId,
  phpPulse,
+ cdnPulse,
 }:{
  ports:PortRecord[];
  locale:Locale;
  selectedId:string|null;
  phpPulse?:HomePhpPulse;
+ cdnPulse?:HomePhpPulse;
 }){
  const t=getMessages(locale),vi=locale==='vi';
  const reduced=useReducedMotion();
  const orderedPorts=[
-  ...ports.filter(port=>port.stockTicker==='PHP'),
-  ...ports.filter(port=>port.stockTicker!=='PHP'),
+  ...LIVE_PORT_ORDER.flatMap(code=>ports.filter(port=>port.stockTicker===code)),
+  ...ports.filter(port=>!LIVE_PORT_ORDER.includes(port.stockTicker as (typeof LIVE_PORT_ORDER)[number])),
  ];
- const ready=orderedPorts.some(port=>port.stockTicker==='PHP')?1:0;
+ const ready=orderedPorts.filter(port=>LIVE_PORT_ORDER.includes(port.stockTicker as (typeof LIVE_PORT_ORDER)[number])).length;
 
  return <div className="port-catalog">
   <div className="port-catalog-summary">
    <span><strong>{ports.length}</strong> {vi?'cảng / doanh nghiệp':'ports / operators'}</span>
-   <span className="port-catalog-availability"><i/>{ready} {vi?'có trang chi tiết':'detail page available'}</span>
+   <span className="port-catalog-availability"><i/>{ready} {vi?'có trang chi tiết':'detail pages available'}</span>
   </div>
 
   {orderedPorts.length?(
@@ -63,11 +67,14 @@ export function PortDirectory({
     {orderedPorts.map((port,index)=>{
      const ticker=port.stockTicker||port.internalCode;
      const isPhp=ticker==='PHP';
+     const isCdn=ticker==='CDN';
+     const isLive=isPhp||isCdn;
+     const pulse=isPhp?phpPulse:isCdn?cdnPulse:undefined;
      const media=PORT_CARD_MEDIA[ticker]||PORT_CARD_MEDIA[port.internalCode]||{src:REGION_FALLBACK_PHOTO[port.region],kind:'photo' as const};
      const isLogo=media.kind==='logo';
      const regionLabel=port.entityType==='group'?(vi?'Hệ thống cảng':'Port network'):t[port.region];
-     const showCluster=!isPhp&&Boolean(port.seaportName&&port.seaportName!==port.sourceLocation);
-     const cardClassName=`port-card${isPhp?' is-live':' is-pending'}${selectedId===port.internalCode?' is-selected':''}`;
+     const showCluster=!isLive&&Boolean(port.seaportName&&port.seaportName!==port.sourceLocation);
+     const cardClassName=`port-card${isLive?' is-live':' is-pending'}${selectedId===port.internalCode?' is-selected':''}`;
 
      const cardContent=(
       <>
@@ -89,7 +96,9 @@ export function PortDirectory({
            src={media.src}
            alt={isPhp
             ?(vi?'Hệ thống Cảng Hải Phòng và bến nước sâu Lạch Huyện':'Port of Hai Phong and Lach Huyen deep-water berths')
-            :portName(port,locale)}
+            :isCdn
+             ?(vi?'Bến cảng Tiên Sa thuộc Cảng Đà Nẵng':'Tien Sa Port, Port of Da Nang')
+             :portName(port,locale)}
            fill
            sizes="(min-width: 960px) 24vw, (min-width: 600px) 36vw, 100vw"
            className="port-card-img"
@@ -98,7 +107,7 @@ export function PortDirectory({
          </>
         )}
         <div className="port-card-badges">
-         {isPhp?(
+         {isLive?(
           <span className="port-card-pill is-live"><i/>{vi?'Đã có dữ liệu trực tiếp':'Live data available'}</span>
          ):(
           <span className="port-card-pill is-pending"><i/>{vi?'Sắp ra mắt':'Planned'}</span>
@@ -127,18 +136,25 @@ export function PortDirectory({
            :'Planned vessel calls & DWT across 5 Hai Phong terminals plus Lach Huyen deep-water share (HICT · HTIT · HHIT).'}
          </p>
         )}
+        {isCdn&&(
+         <p className="port-card-desc">
+          {vi
+           ?'Theo dõi lượt tàu & sức chở DWT theo kế hoạch cập 7 cầu bến thương mại tại Bến cảng Tiên Sa (TS1A–TS5).'
+           :'Planned inbound vessel calls & DWT across 7 commercial berths at Tien Sa Port (TS1A–TS5).'}
+         </p>
+        )}
 
         {showCluster&&<p className="port-card-cluster">{port.seaportName}</p>}
 
         <div className="port-card-footer">
-         {isPhp?(
+         {isLive?(
           <>
            <div className="port-card-stats">
-            {phpPulse?.todayCalls!==null&&phpPulse?.todayCalls!==undefined&&(
-             <span><Ship size={14}/><strong>{phpPulse.todayCalls}</strong> {vi?'tàu hôm nay':'today'}</span>
+            {pulse?.todayCalls!==null&&pulse?.todayCalls!==undefined&&(
+             <span><Ship size={14}/><strong>{pulse.todayCalls}</strong> {vi?'tàu hôm nay':'today'}</span>
             )}
-            {phpPulse?.totalCalls&&(
-             <span><Building2 size={14}/><strong>{new Intl.NumberFormat(vi?'vi-VN':'en-US').format(phpPulse.totalCalls)}</strong> {vi?'lượt':'calls'}</span>
+            {pulse?.totalCalls!==null&&pulse?.totalCalls!==undefined&&pulse.totalCalls>0&&(
+             <span><Building2 size={14}/><strong>{new Intl.NumberFormat(vi?'vi-VN':'en-US').format(pulse.totalCalls)}</strong> {vi?'lượt':'calls'}</span>
             )}
            </div>
            <span className="port-card-cta">
@@ -171,9 +187,9 @@ export function PortDirectory({
        transition={{duration:0.26,delay:Math.min(index*0.025,0.2),ease:[0.22,1,0.36,1]}}
        className="port-card-slot"
       >
-       {isPhp?(
+       {isLive?(
         <Link
-         href={`/${locale}/ports/PHP`}
+         href={`/${locale}/ports/${ticker}`}
          className={cardClassName}
          data-region={port.region}
          aria-label={`${portName(port,locale)} · ${vi?'Xem chi tiết':'View details'}`}

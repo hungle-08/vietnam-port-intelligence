@@ -13,8 +13,7 @@ export function HomeHeader({locale,user,context}:{locale:Locale;user:AccountUser
  const vi=locale==='vi';
  const links=[
   {href:'#directory',label:vi?'Hệ thống cảng':'Port network'},
-  {href:'#vietnam-trade',label:vi?'Xuất nhập khẩu':'Vietnam trade'},
-  {href:'#shipping-lines',label:vi?'Hãng tàu':'Shipping lines'},
+  {href:`/${locale}/port/news`,label:vi?'Tin tức':'News'},
   {href:`/${locale}/livestreams`,label:vi?'Livestream':'Livestreams'},
  ];
 
