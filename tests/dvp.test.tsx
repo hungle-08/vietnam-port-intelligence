@@ -1,4 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const sqlMock = vi.hoisted(() => ({ fn: vi.fn() }));
+vi.mock('server-only', () => ({}));
+vi.mock('../src/lib/db', () => ({ getDb: () => sqlMock.fn }));
+
 import {
   DINH_VU_CORRIDOR_PEERS,
   DVP_TABS,
@@ -12,6 +17,18 @@ import {
   type DailyMetric,
   type DvpCorridorDailyRow,
 } from '../src/lib/dvp/monthly';
+import {
+  getDvpAdminSummary,
+  getDvpDailyData,
+  getDvpDataSummary,
+  getDvpHistoryMonths,
+  getDvpReportMetadata,
+  getDvpTodayArrivals,
+} from '../src/lib/dvp/queries';
+
+beforeEach(() => {
+  sqlMock.fn.mockReset();
+});
 
 describe('DVP domain presentation & profile', () => {
   it('matches all 6 canonical Dinh Vu corridor peers including diacritics and whitespace while rejecting non-peers', () => {
@@ -98,5 +115,131 @@ describe('DVP monthly & Dinh Vu corridor aggregation', () => {
     const mar = months[2];
     expect(mar.daysAvailable).toBe(0);
     expect(mar.peers.every(p => p.dwtShare === null && p.callShare === null)).toBe(true);
+  });
+});
+
+describe('DVP shared Hai Phong DB queries', () => {
+  it('handles covered zero days, whole-region snapshot filtering, and diacritic peer folding in getDvpDailyData', async () => {
+    const queries: string[] = [];
+    sqlMock.fn.mockImplementation((strings: TemplateStringsArray) => {
+      const q = strings.join('?');
+      queries.push(q);
+      if (q.includes('e.to_terminal')) {
+        return Promise.resolve([
+          { day: '2026-01-01', calls: 2, dwt: 31000, missing_dwt: 0 },
+          { day: '2026-01-02', calls: 0, dwt: 0, missing_dwt: 0 },
+        ]);
+      }
+      if (q.includes('TD_ShowShipPlan_Vao') && q.includes('to_name')) {
+        return Promise.resolve([
+          { day: '2026-01-01', to_name: 'DINH VU', calls: 1, dwt: 15000, missing_dwt: 0 },
+          { day: '2026-01-01', to_name: 'Đình Vũ', calls: 1, dwt: 16000, missing_dwt: 0 },
+          { day: '2026-01-01', to_name: 'EURO DINH VU', calls: 4, dwt: 50000, missing_dwt: 0 },
+          { day: '2026-01-01', to_name: 'VIP GREEN PORT', calls: 2, dwt: null, missing_dwt: 2 },
+        ]);
+      }
+      if (q.includes('TD_ShowShipPlan_Vao')) {
+        return Promise.resolve([{ day: '2026-01-01' }]);
+      }
+      return Promise.resolve([]);
+    });
+
+    const result = await getDvpDailyData('2026-01-01', '2026-01-03');
+    expect(result.dvpDays).toEqual([
+      { day: '2026-01-01', available: true, calls: 2, dwt: 31000, missingDwt: 0 },
+      { day: '2026-01-02', available: true, calls: 0, dwt: 0, missingDwt: 0 },
+    ]);
+    expect(result.corridorDays).toEqual([
+      { day: '2026-01-01', available: true, calls: 0, dwt: 0, missingDwt: 0 },
+    ]);
+    expect(result.corridorDaily).toEqual([
+      { day: '2026-01-01', code: 'DINH VU', calls: 2, dwt: 31000, missingDwt: 0 },
+      { day: '2026-01-01', code: 'VIP GREEN PORT', calls: 2, dwt: null, missingDwt: 2 },
+    ]);
+    expect(queries.some(q => q.includes('TD_ShowShipPlan_Vao'))).toBe(true);
+  });
+
+  it('returns available:false when today snapshot is missing and maps vessel fields when present', async () => {
+    sqlMock.fn.mockResolvedValueOnce([{ available: false, observed_at: null, event_key: null }]);
+    const missing = await getDvpTodayArrivals('2026-12-02');
+    expect(missing).toEqual({ available: false, observedAt: null, arrivals: [] });
+
+    sqlMock.fn.mockResolvedValueOnce([
+      {
+        available: true,
+        observed_at: '2026-12-02T01:05:00.000Z',
+        event_key: 'evt-1',
+        planned_time: '09:30',
+        vessel_name: 'SITC HAI PHONG',
+        dwt: '21500.5',
+        loa: '172.0',
+        from_name: 'HON DAU',
+        agent: 'SITC VIETNAM',
+      },
+    ]);
+    const live = await getDvpTodayArrivals('2026-12-02');
+    expect(live.available).toBe(true);
+    expect(live.observedAt).toBe('2026-12-02T01:05:00.000Z');
+    expect(live.arrivals).toEqual([
+      {
+        eventKey: 'evt-1',
+        plannedTime: '09:30',
+        vesselName: 'SITC HAI PHONG',
+        dwt: 21500.5,
+        loa: 172,
+        fromName: 'HON DAU',
+        agent: 'SITC VIETNAM',
+      },
+    ]);
+  });
+
+  it('builds continuous multi-year TerminalMonth history, metadata, data summary, and 6-peer admin summary', async () => {
+    sqlMock.fn
+      .mockResolvedValueOnce([
+        { period: '2026-01', days: 31 },
+        { period: '2026-03', days: 5 },
+      ])
+      .mockResolvedValueOnce([
+        { period: '2026-01', calls: 42, dwt: '720000', missing_dwt: 0 },
+        { period: '2026-03', calls: 8, dwt: '140000', missing_dwt: 0 },
+      ]);
+
+    const history = await getDvpHistoryMonths('2026-03-05');
+    expect(history).toHaveLength(3);
+    expect(history[0]).toMatchObject({ period: '2026-01', status: 'complete', calls: 42, dwt: 720000 });
+    expect(history[1]).toMatchObject({ period: '2026-02', status: 'missing', calls: null, dwt: null });
+    expect(history[2]).toMatchObject({ period: '2026-03', status: 'current', calls: 8, dwt: 140000 });
+
+    sqlMock.fn.mockResolvedValueOnce([
+      { last_day: '2026-12-02', updated_at: '2026-12-02T07:00:00.000Z' },
+    ]);
+    expect(await getDvpReportMetadata(2026, '2026-12-02')).toEqual({
+      lastDay: '2026-12-02',
+      updatedAt: '2026-12-02T07:00:00.000Z',
+    });
+
+    sqlMock.fn.mockResolvedValueOnce([{ calls: 320, dwt: '5400000', last_day: '2026-12-02' }]);
+    expect(await getDvpDataSummary()).toEqual({
+      totalCalls: 320,
+      totalDwt: 5400000,
+      lastDay: '2026-12-02',
+    });
+
+    sqlMock.fn
+      .mockResolvedValueOnce([{ days_with_data: 300, first_day: '2026-01-01', last_day: '2026-12-02' }])
+      .mockResolvedValueOnce([{ calls: 320, dwt: '5400000', missing_dwt: 2 }])
+      .mockResolvedValueOnce([{ regional_days: 280 }])
+      .mockResolvedValueOnce([
+        { to_name: 'DINH VU', calls: 300, dwt: '5100000', missing_dwt: 1 },
+        { to_name: 'TAN VU', calls: 450, dwt: '8200000', missing_dwt: 0 },
+      ]);
+    const admin = await getDvpAdminSummary();
+    expect(admin.daysWithData).toBe(300);
+    expect(admin.regionalSnapshotDays).toBe(280);
+    expect(admin.dvpCalls).toBe(320);
+    expect(admin.dvpMissingDwt).toBe(2);
+    expect(admin.peerBreakdown).toHaveLength(6);
+    expect(admin.peerBreakdown[0]).toEqual({ code: 'DINH VU', calls: 300, dwt: 5100000, missingDwt: 1 });
+    expect(admin.peerBreakdown[5]).toEqual({ code: 'PTSC DINH VU', calls: 0, dwt: null, missingDwt: 0 });
   });
 });
