@@ -16,6 +16,14 @@
     {
       "path": "/api/cron/cdn-vessel-plans?slot=afternoon",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/gmd-vessel-plans?slot=morning",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/gmd-vessel-plans?slot=afternoon",
+      "schedule": "0 7 * * *"
     }
   ]
 }

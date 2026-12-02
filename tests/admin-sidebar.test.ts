@@ -13,12 +13,14 @@ describe('AdminSidebar',()=>{
   mock.pathname='/admin/php';
   const html=renderToStaticMarkup(createElement(AdminSidebar,{email:'admin@example.test'}));
   const $=load(html);
-  for(const href of ['/admin/accounts','/admin/php','/admin/cdn','/admin/ports','/admin/settings']){
+  for(const href of ['/admin/accounts','/admin/php','/admin/cdn','/admin/gmd','/admin/sgp','/admin/ports','/admin/settings']){
    expect($(`a[href="${href}"]`)).toHaveLength(1);
   }
   expect(html).toContain('Quản lý tài khoản');
   expect(html).toContain('Kế hoạch tàu &amp; tổng DWT vào cảng');
   expect(html).toContain('CDN · Cảng Đà Nẵng');
+  expect(html).toContain('GMD · Gemadept');
+  expect(html).toContain('SGP · Cảng Sài Gòn');
   expect($('a[href="/admin/php"]').attr('aria-current')).toBe('page');
   expect($('a[href="/admin/accounts"]').attr('aria-current')).toBeUndefined();
   expect(html).toContain('admin@example.test');

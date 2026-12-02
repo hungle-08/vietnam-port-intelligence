@@ -11,7 +11,7 @@ import {
   validateCdnConfig,
   type CdnConfigInput,
 } from './config';
-import { saveCdnVmaRange } from './repository';
+import { loadKnownCdnShips, saveCdnVmaRange } from './repository';
 
 export type CdnJobConfig = CdnConfigInput & {
   secondaryRunHour: number;
@@ -137,11 +137,14 @@ export async function runCdnDaily(options?: { force?: boolean }): Promise<CdnDai
         ? job.source_url.trim()
         : CDN_VMA_BASE_URL;
 
+    const knownShips = await loadKnownCdnShips(sql);
+
     const collection = await collectCdnVmaRange(fromDate, toDate, {
       pageSize: 100,
       maxPages: 12,
       enrichConcurrency: 5,
       baseUrl,
+      knownShips,
     });
 
     const saved = await saveCdnVmaRange(

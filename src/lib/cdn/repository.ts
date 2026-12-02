@@ -1,6 +1,62 @@
 import { randomUUID } from 'node:crypto';
 import type { NeonQueryFunction } from '@neondatabase/serverless';
 import type { CdnRangeCollection } from './collect';
+import { positiveNum, type CdnShipSpec } from './ship-specs';
+
+export async function loadKnownCdnShips(
+  sql: NeonQueryFunction<false, false>,
+): Promise<Map<string, CdnShipSpec>> {
+  const rows = (await sql`
+    SELECT imo_number, ship_name, flag_code, dwt, gt, loa
+    FROM cdn_vma_ships
+  `) as Array<{
+    imo_number: string;
+    ship_name: string;
+    flag_code: string | null;
+    dwt: number | string | null;
+    gt: number | string | null;
+    loa: number | string | null;
+  }>;
+
+  const map = new Map<string, CdnShipSpec>();
+  for (const r of rows) {
+    map.set(r.imo_number, {
+      imoNumber: r.imo_number,
+      shipName: r.ship_name,
+      flagCode: r.flag_code,
+      dwt: positiveNum(r.dwt),
+      gt: positiveNum(r.gt),
+      loa: positiveNum(r.loa),
+    });
+  }
+  return map;
+}
+
+export async function saveCdnShips(
+  sql: NeonQueryFunction<false, false>,
+  ships: CdnShipSpec[],
+): Promise<number> {
+  if (!ships.length) return 0;
+  for (let i = 0; i < ships.length; i += 40) {
+    const batch = ships.slice(i, i + 40);
+    await sql.transaction(
+      batch.map(
+        s => sql`
+          INSERT INTO cdn_vma_ships(imo_number, ship_name, flag_code, dwt, gt, loa, updated_at)
+          VALUES (${s.imoNumber}, ${s.shipName}, ${s.flagCode}, ${s.dwt}, ${s.gt}, ${s.loa}, now())
+          ON CONFLICT (imo_number) DO UPDATE SET
+            ship_name = EXCLUDED.ship_name,
+            flag_code = COALESCE(EXCLUDED.flag_code, cdn_vma_ships.flag_code),
+            dwt = COALESCE(EXCLUDED.dwt, cdn_vma_ships.dwt),
+            gt = COALESCE(EXCLUDED.gt, cdn_vma_ships.gt),
+            loa = COALESCE(EXCLUDED.loa, cdn_vma_ships.loa),
+            updated_at = now()
+        `,
+      ),
+    );
+  }
+  return ships.length;
+}
 
 export type SaveCdnRangeResult = {
   runId: string;
@@ -131,6 +187,11 @@ export async function saveCdnVmaRange(
       );
     }
 
+    // Persist any newly discovered or updated vessel specs to cdn_vma_ships cache
+    if (collection.ships && collection.ships.length > 0) {
+      await saveCdnShips(sql, collection.ships);
+    }
+
     await sql`
       UPDATE cdn_vma_sync_runs
       SET finished_at = now(),
@@ -154,6 +215,11 @@ export async function saveCdnVmaRange(
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message.slice(0, 300) : 'Unknown error';
+    // Persist any newly discovered or updated vessel specs to cdn_vma_ships cache
+    if (collection.ships && collection.ships.length > 0) {
+      await saveCdnShips(sql, collection.ships);
+    }
+
     await sql`
       UPDATE cdn_vma_sync_runs
       SET finished_at = now(), status = 'failed', notes = ${msg}

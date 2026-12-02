@@ -10,6 +10,12 @@ import {
   type ParsedCdnShifting,
   type VmaRawRecord,
 } from './parse';
+import {
+  applyShipSpecsToArrivals,
+  matchVmaShipRecord,
+  mergeShipSpec,
+  type CdnShipSpec,
+} from './ship-specs';
 
 export type CdnCollectionTelemetry = {
   httpRequests: number;
@@ -20,6 +26,7 @@ export type CdnCollectionTelemetry = {
   pagesScanned: number;
   outliersSkipped: number;
   itinerariesEnriched: number;
+  shipsEnriched: number;
 };
 
 export type CdnRangeCollection = {
@@ -28,6 +35,7 @@ export type CdnRangeCollection = {
   arrivals: ParsedCdnArrival[];
   shiftings: ParsedCdnShifting[];
   cargos: ParsedCdnCargo[];
+  ships?: CdnShipSpec[];
   telemetry: CdnCollectionTelemetry;
 };
 
@@ -37,6 +45,7 @@ type VmaInitUrls = {
   comeUrl: string;
   shiftingUrl: string;
   cargoUrl: string;
+  shipUrl: string;
 };
 
 async function fetchJsonWithRetry(
@@ -90,10 +99,11 @@ async function resolveVmaInitUrls(
   const comeUrl = String(initData.getVmaItinerarySchedule_Come_URL ?? '');
   const shiftingUrl = String(initData.getVmaScheduleShiftingURL ?? '');
   const cargoUrl = String(initData.getVmaScheduleCargolistURL ?? '');
+  const shipUrl = String(initData.getVmaShip_Ship_URL ?? '');
   if (!comeUrl || !shiftingUrl || !cargoUrl) {
     throw new Error('Missing expected VMA endpoints from Da Nang getURLInit');
   }
-  return { comeUrl, shiftingUrl, cargoUrl };
+  return { comeUrl, shiftingUrl, cargoUrl, shipUrl };
 }
 
 async function mapWithConcurrency<T, R>(
@@ -122,6 +132,7 @@ export async function collectCdnVmaRange(
     enrichConcurrency?: number;
     fetchImpl?: FetchFn;
     baseUrl?: string;
+    knownShips?: Map<string, CdnShipSpec>;
   },
 ): Promise<CdnRangeCollection> {
   const pageSize = options?.pageSize ?? 100;
@@ -197,7 +208,70 @@ export async function collectCdnVmaRange(
 
   const shiftings = [...shiftingById.values()];
   const cargos = [...cargoById.values()];
-  const arrivals = resolveEffectiveCdnAttribution(rawArrivals, shiftings);
+  const attributedArrivals = resolveEffectiveCdnAttribution(rawArrivals, shiftings);
+
+  // 2-tier ship spec enrichment: DB/batch cache first, then VMA ship registry by shipName + strict IMO match.
+  const specsByImo = new Map<string, CdnShipSpec>(options?.knownShips ?? []);
+  const discoveredShips = new Map<string, CdnShipSpec>();
+
+  for (const a of attributedArrivals) {
+    const imo = a.imoNumber?.trim();
+    if (!imo) continue;
+    if ((a.dwt !== null && a.dwt > 0) || (a.gt !== null && a.gt > 0) || (a.loa !== null && a.loa > 0)) {
+      const merged = mergeShipSpec(specsByImo.get(imo), {
+        imoNumber: imo,
+        shipName: a.vesselName,
+        flagCode: a.flagCode,
+        dwt: a.dwt !== null && a.dwt > 0 ? a.dwt : null,
+        gt: a.gt !== null && a.gt > 0 ? a.gt : null,
+        loa: a.loa !== null && a.loa > 0 ? a.loa : null,
+      });
+      specsByImo.set(imo, merged);
+      discoveredShips.set(imo, merged);
+    }
+  }
+
+  // Only query VMA registry for vessels still missing DWT, GT, or LOA after cache lookup
+  const toLookup = new Map<string, { imoNumber: string; vesselName: string }>();
+  for (const a of attributedArrivals) {
+    const imo = a.imoNumber?.trim();
+    if (!imo) continue;
+    const cached = specsByImo.get(imo);
+    const hasDwt = (a.dwt !== null && a.dwt > 0) || (cached?.dwt !== null && (cached?.dwt ?? 0) > 0);
+    const hasGt = (a.gt !== null && a.gt > 0) || (cached?.gt !== null && (cached?.gt ?? 0) > 0);
+    const hasLoa = (a.loa !== null && a.loa > 0) || (cached?.loa !== null && (cached?.loa ?? 0) > 0);
+    if (!hasDwt || !hasGt || !hasLoa) {
+      if (!toLookup.has(imo)) {
+        toLookup.set(imo, { imoNumber: imo, vesselName: a.vesselName });
+      }
+    }
+  }
+
+  let shipsEnriched = 0;
+  if (urls.shipUrl && toLookup.size > 0) {
+    await mapWithConcurrency([...toLookup.values()], enrichConcurrency, async target => {
+      try {
+        const body = await fetchJsonWithRetry(
+          `${urls.shipUrl}&shipName=${encodeURIComponent(target.vesselName)}&start=0&end=10`,
+          stats,
+          fetchImpl,
+          1,
+        );
+        const rows = Array.isArray(body.data) ? (body.data as VmaRawRecord[]) : [];
+        const matched = matchVmaShipRecord(rows, target);
+        if (matched) {
+          const merged = mergeShipSpec(specsByImo.get(matched.imoNumber), matched);
+          specsByImo.set(matched.imoNumber, merged);
+          discoveredShips.set(matched.imoNumber, merged);
+          shipsEnriched++;
+        }
+      } catch {
+        // Best-effort ship enrichment; never fail the entire arrival sync
+      }
+    });
+  }
+
+  const arrivals = applyShipSpecsToArrivals(attributedArrivals, specsByImo);
 
   const avgLatencyMs = stats.latenciesMs.length
     ? Math.round(stats.latenciesMs.reduce((a, b) => a + b, 0) / stats.latenciesMs.length)
@@ -210,6 +284,7 @@ export async function collectCdnVmaRange(
     arrivals,
     shiftings,
     cargos,
+    ships: [...discoveredShips.values()],
     telemetry: {
       httpRequests: stats.httpRequests,
       httpErrors: stats.httpErrors,
@@ -219,6 +294,7 @@ export async function collectCdnVmaRange(
       pagesScanned,
       outliersSkipped,
       itinerariesEnriched: uniqueItineraries.length,
+      shipsEnriched,
     },
   };
 }

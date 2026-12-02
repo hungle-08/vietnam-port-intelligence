@@ -4,12 +4,16 @@ const mock = vi.hoisted(() => ({
   sql: vi.fn(),
   collectCdnVmaRange: vi.fn(),
   saveCdnVmaRange: vi.fn(),
+  loadKnownCdnShips: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('../src/lib/db', () => ({ getDb: () => mock.sql }));
 vi.mock('../src/lib/cdn/collect', () => ({ collectCdnVmaRange: mock.collectCdnVmaRange }));
-vi.mock('../src/lib/cdn/repository', () => ({ saveCdnVmaRange: mock.saveCdnVmaRange }));
+vi.mock('../src/lib/cdn/repository', () => ({
+  saveCdnVmaRange: mock.saveCdnVmaRange,
+  loadKnownCdnShips: mock.loadKnownCdnShips,
+}));
 
 import { CDN_VMA_BASE_URL, validateCdnConfig } from '../src/lib/cdn/config';
 import { runCdnDaily } from '../src/lib/cdn/jobs';
@@ -46,6 +50,8 @@ beforeEach(() => {
       itinerariesEnriched: 4,
     },
   });
+
+  mock.loadKnownCdnShips.mockResolvedValue(new Map());
 
   mock.saveCdnVmaRange.mockResolvedValue({
     runId: 'sync-run-1',
@@ -113,6 +119,7 @@ describe('CDN twice-daily cron runner and route', () => {
       maxPages: 12,
       enrichConcurrency: 5,
       baseUrl: CDN_VMA_BASE_URL,
+      knownShips: expect.any(Map),
     });
     const doneCall = mock.sql.mock.calls.find(([strings]) =>
       (strings as TemplateStringsArray).join('?').includes('WITH done AS'),

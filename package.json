@@ -22,7 +22,9 @@
     "php:verify-cron": "NODE_OPTIONS=--conditions=react-server tsx scripts/verify-php-cron.ts",
     "php:verify-report": "NODE_OPTIONS=--conditions=react-server tsx scripts/verify-php-report.ts",
     "haiphong:restore": "tsx scripts/restore-haiphong-history.ts",
-    "cdn:backfill": "NODE_OPTIONS=--conditions=react-server tsx scripts/backfill-cdn-vma.ts"
+    "cdn:backfill": "NODE_OPTIONS=--conditions=react-server tsx scripts/backfill-cdn-vma.ts",
+    "cdn:enrich-dwt": "tsx scripts/enrich-cdn-missing-dwt.ts",
+    "gmd:backfill": "tsx scripts/backfill-gmd-hcm.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

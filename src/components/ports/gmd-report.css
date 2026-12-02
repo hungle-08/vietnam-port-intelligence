@@ -1,0 +1,175 @@
+/* GMD-specific tokens & Cai Mep comparison styles (shared theme in port-report-theme.css) */
+
+.gmd-report-site {
+  --gmd-site-ndv: #0284c7;
+  --gmd-site-gemalink: #d97706;
+  --cm-gemalink: #0284c7;
+  --cm-cmit: #d97706;
+  --cm-tcit: #0d9488;
+  --cm-tctt: #6366f1;
+  --cm-ssit: #e11d48;
+  --gmd-owner-other: #94a3b8;
+}
+
+.dark .gmd-report-site {
+  --gmd-site-ndv: #38bdf8;
+  --gmd-site-gemalink: #fbbf24;
+  --cm-gemalink: #38bdf8;
+  --cm-cmit: #fbbf24;
+  --cm-tcit: #2dd4bf;
+  --cm-tctt: #818cf8;
+  --cm-ssit: #fb7185;
+  --gmd-owner-other: #64748b;
+}
+
+.gmd-report-site .php-hero-banner {
+  --gmd-site-ndv: #38bdf8;
+  --gmd-site-gemalink: #fbbf24;
+}
+
+.gmd-report-site .php-system-tab-list.gmd-tab-list {
+  width: fit-content;
+}
+.gmd-report-site .php-system-tab.gmd-tab {
+  flex: 0 0 auto;
+  min-width: 152px;
+  padding-inline: 18px;
+}
+
+/* Cai Mep 5-port comparison cards & horizontal share board */
+.cai-mep-key {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.cai-mep-gmd-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: var(--port-accent);
+  background: var(--port-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--port-accent) 28%, var(--port-border));
+}
+.cai-mep-month-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--port-ink-muted);
+  font-weight: 600;
+}
+.cai-mep-month-picker select {
+  background: var(--port-surface-subtle);
+  border: 1px solid var(--port-border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: var(--port-ink-strong);
+  font-weight: 650;
+  font-size: 12.5px;
+}
+
+.cai-mep-share-board {
+  padding: 16px 22px 18px;
+  border-top: 1px solid var(--port-border);
+}
+.cai-mep-board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.cai-mep-board-head strong {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--port-ink-strong);
+}
+
+.cai-mep-bars {
+  display: grid;
+  gap: 12px;
+}
+.cai-mep-bar-row {
+  padding: 12px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--port-border);
+  background: var(--port-surface-subtle);
+}
+.cai-mep-bar-row.is-gmd {
+  background: var(--port-surface-tint);
+  border-color: color-mix(in srgb, var(--port-accent) 34%, var(--port-border));
+}
+.cai-mep-bar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.cai-mep-bar-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--port-ink-strong);
+  font-size: 13px;
+}
+.cai-mep-bar-name i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.cai-mep-bar-values {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.cai-mep-bar-values strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--port-ink-strong);
+}
+.cai-mep-bar-values small {
+  font-size: 12px;
+  color: var(--port-ink-muted);
+}
+.cai-mep-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--port-border) 65%, transparent);
+  overflow: hidden;
+}
+.cai-mep-bar-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.cai-mep-trend-wrap {
+  margin: 0 22px 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--port-border);
+}
+
+@media (max-width: 1000px) {
+  .cai-mep-key {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .cai-mep-key {
+    grid-template-columns: 1fr;
+  }
+  .cai-mep-share-board {
+    padding: 14px;
+  }
+  .cai-mep-trend-wrap {
+    margin-inline: 12px;
+  }
+}

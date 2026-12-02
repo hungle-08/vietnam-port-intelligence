@@ -34,6 +34,20 @@ export const ADMIN_NAV_GROUPS=[
      icon:'ship' as const,
      soon:false,
     },
+    {
+     href:'/admin/gmd',
+     title:'Kế hoạch tàu & tổng DWT vào cảng (GMD)',
+     description:'GMD · Gemadept (Gemalink & NDV)',
+     icon:'ship' as const,
+     soon:false,
+    },
+    {
+     href:'/admin/sgp',
+     title:'Kế hoạch tàu & tổng DWT vào cảng (SGP)',
+     description:'SGP · Cảng Sài Gòn',
+     icon:'ship' as const,
+     soon:false,
+    },
    ],
   },
  {

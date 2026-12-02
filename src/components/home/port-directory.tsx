@@ -20,7 +20,7 @@ const PORT_CARD_MEDIA:Record<string,{src:string;kind?:'photo'|'logo'}>={
  DXP:{src:'/images/ports/dxp-aerial.jpg'},
  PSP:{src:'/images/ports/psp.jpg'},
  PAP:{src:'/images/ports/pap.jpg'},
- SGP:{src:'/images/ports/sgp.jpg'},
+ SGP:{src:'/images/ports/sgp-card.jpg'},
  QNP:{src:'/images/ports/qnp.jpg'},
  QSP:{src:'/images/ports/qsp-aerial.jpg'},
  NAP:{src:'/images/ports/nap.jpg'},
@@ -33,7 +33,7 @@ const REGION_FALLBACK_PHOTO:Record<Region,string>={
  south:'/images/region-south.jpg',
 };
 
-const LIVE_PORT_ORDER=['PHP','CDN'] as const;
+const LIVE_PORT_ORDER=['PHP','CDN','GMD','SGP'] as const;
 
 export function PortDirectory({
  ports,
@@ -41,12 +41,16 @@ export function PortDirectory({
  selectedId,
  phpPulse,
  cdnPulse,
+ gmdPulse,
+ sgpPulse,
 }:{
  ports:PortRecord[];
  locale:Locale;
  selectedId:string|null;
  phpPulse?:HomePhpPulse;
  cdnPulse?:HomePhpPulse;
+ gmdPulse?:HomePhpPulse;
+ sgpPulse?:HomePhpPulse;
 }){
  const t=getMessages(locale),vi=locale==='vi';
  const reduced=useReducedMotion();
@@ -68,8 +72,10 @@ export function PortDirectory({
      const ticker=port.stockTicker||port.internalCode;
      const isPhp=ticker==='PHP';
      const isCdn=ticker==='CDN';
-     const isLive=isPhp||isCdn;
-     const pulse=isPhp?phpPulse:isCdn?cdnPulse:undefined;
+     const isGmd=ticker==='GMD';
+     const isSgp=ticker==='SGP';
+     const isLive=isPhp||isCdn||isGmd||isSgp;
+     const pulse=isPhp?phpPulse:isCdn?cdnPulse:isGmd?gmdPulse:isSgp?sgpPulse:undefined;
      const media=PORT_CARD_MEDIA[ticker]||PORT_CARD_MEDIA[port.internalCode]||{src:REGION_FALLBACK_PHOTO[port.region],kind:'photo' as const};
      const isLogo=media.kind==='logo';
      const regionLabel=port.entityType==='group'?(vi?'Hệ thống cảng':'Port network'):t[port.region];
@@ -141,6 +147,20 @@ export function PortDirectory({
           {vi
            ?'Theo dõi lượt tàu & sức chở DWT theo kế hoạch cập 7 cầu bến thương mại tại Bến cảng Tiên Sa (TS1A–TS5).'
            :'Planned inbound vessel calls & DWT across 7 commercial berths at Tien Sa Port (TS1A–TS5).'}
+         </p>
+        )}
+        {isGmd&&(
+         <p className="port-card-desc">
+          {vi
+           ?'Theo dõi lượt tàu & sức chở DWT tại Nam Đình Vũ và Gemalink cùng thị phần cụm Cái Mép – Thị Vải.'
+           :'Planned inbound vessel calls & DWT across Nam Dinh Vu and Gemalink plus Cai Mep – Thi Vai share.'}
+         </p>
+        )}
+        {isSgp&&(
+         <p className="port-card-desc">
+          {vi
+           ?'Theo dõi lượt tàu & sức chở DWT tại Cảng Tân Thuận và Sài Gòn – Hiệp Phước cùng tab riêng 4 liên doanh Cái Mép.'
+           :'Planned inbound calls & DWT at Tan Thuan and Saigon – Hiep Phuoc plus a dedicated 4-JV Cai Mep tab.'}
          </p>
         )}
 
