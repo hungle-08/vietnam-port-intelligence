@@ -1,4 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const sqlMock = vi.hoisted(() => ({ fn: vi.fn() }));
+vi.mock('server-only', () => ({}));
+vi.mock('../src/lib/db', () => ({ getDb: () => sqlMock.fn }));
+
 import { matchDinhVuCorridorPeer } from '../src/lib/dvp/presentation';
 import {
   isSeparateGreenPort,
@@ -16,6 +21,18 @@ import {
   type DailyMetric,
   type VgrCorridorDailyRow,
 } from '../src/lib/vgr/monthly';
+import {
+  getVgrAdminSummary,
+  getVgrDailyData,
+  getVgrDataSummary,
+  getVgrHistoryMonths,
+  getVgrReportMetadata,
+  getVgrTodayArrivals,
+} from '../src/lib/vgr/queries';
+
+beforeEach(() => {
+  sqlMock.fn.mockReset();
+});
 
 describe('VGR domain presentation & profile', () => {
   it('strictly isolates VIP GREEN PORT / VIP GREENPORT from GREEN PORT and other Hai Phong terminals', () => {
@@ -79,5 +96,143 @@ describe('VGR monthly & corridor aggregation', () => {
     const janVgr = corridor[0].peers.find(p => p.code === 'VIP GREEN PORT')!;
     expect(janVgr.dwtShare).toBeCloseTo(44, 5);
     expect(janVgr.callShare).toBeCloseTo(50, 5);
+  });
+});
+
+describe('VGR whole-region Hai Phong DB queries', () => {
+  it('gates getVgrDailyData strictly on TD_ShowShipPlan_Vao, folds VIP GREENPORT, excludes GREEN PORT, and handles covered zero days', async () => {
+    const queries: string[] = [];
+    sqlMock.fn.mockImplementation((strings: TemplateStringsArray) => {
+      const q = strings.join('?');
+      queries.push(q);
+      if (q.includes('to_name')) {
+        return Promise.resolve([
+          { day: '2026-01-01', to_name: 'VIP GREEN PORT', calls: 1, dwt: 22383, missing_dwt: 0 },
+          { day: '2026-01-01', to_name: 'VIP GREENPORT', calls: 1, dwt: 18000, missing_dwt: 0 },
+          { day: '2026-01-01', to_name: 'GREEN PORT', calls: 2, dwt: 40000, missing_dwt: 0 },
+          { day: '2026-01-01', to_name: 'DINH VU', calls: 1, dwt: 15000, missing_dwt: 0 },
+        ]);
+      }
+      return Promise.resolve([{ day: '2026-01-01' }, { day: '2026-01-02' }]);
+    });
+
+    const result = await getVgrDailyData('2026-01-01', '2026-01-03');
+    expect(queries.length).toBe(2);
+    expect(queries.every(q => q.includes('TD_ShowShipPlan_Vao'))).toBe(true);
+    expect(result.vgrDays).toEqual([
+      { day: '2026-01-01', available: true, calls: 2, dwt: 40383, missingDwt: 0 },
+      { day: '2026-01-02', available: true, calls: 0, dwt: 0, missingDwt: 0 },
+    ]);
+    expect(result.corridorDays).toHaveLength(2);
+    expect(result.corridorDaily).toEqual([
+      { day: '2026-01-01', code: 'VIP GREEN PORT', calls: 2, dwt: 40383, missingDwt: 0 },
+      { day: '2026-01-01', code: 'DINH VU', calls: 1, dwt: 15000, missingDwt: 0 },
+    ]);
+  });
+
+  it('gates getVgrTodayArrivals on whole-region snapshot and excludes GREEN PORT rows', async () => {
+    const queries: string[] = [];
+    sqlMock.fn.mockImplementationOnce((strings: TemplateStringsArray) => {
+      queries.push(strings.join('?'));
+      return Promise.resolve([{ available: false, observed_at: null, event_key: null }]);
+    });
+    expect(await getVgrTodayArrivals('2026-12-02')).toEqual({
+      available: false,
+      observedAt: null,
+      arrivals: [],
+    });
+    expect(queries[0]).toContain('TD_ShowShipPlan_Vao');
+
+    sqlMock.fn.mockResolvedValueOnce([
+      {
+        available: true,
+        observed_at: '2026-12-02T01:05:00.000Z',
+        event_key: 'e1',
+        planned_time: '08:00',
+        vessel_name: 'EVER CONFORM',
+        to_name: 'VIP GREEN PORT',
+        dwt: '22383',
+        loa: '172',
+        from_name: 'HON DAU',
+        agent: 'EVERGREEN',
+      },
+      {
+        available: true,
+        observed_at: '2026-12-02T01:05:00.000Z',
+        event_key: 'e2',
+        planned_time: '09:00',
+        vessel_name: 'EVER CALM',
+        to_name: 'GREEN PORT',
+        dwt: '22217',
+        loa: '172',
+        from_name: 'HON DAU',
+        agent: 'EVERGREEN',
+      },
+    ]);
+    const live = await getVgrTodayArrivals('2026-12-02');
+    expect(live.available).toBe(true);
+    expect(live.arrivals).toHaveLength(1);
+    expect(live.arrivals[0]).toMatchObject({
+      eventKey: 'e1',
+      vesselName: 'EVER CONFORM',
+      dwt: 22383,
+    });
+  });
+
+  it('builds whole-region history, metadata, data summary, and admin summary with greenPortExcludedCalls', async () => {
+    sqlMock.fn
+      .mockResolvedValueOnce([
+        { period: '2026-01', days: 31 },
+        { period: '2026-03', days: 5 },
+      ])
+      .mockResolvedValueOnce([
+        { period: '2026-01', to_name: 'VIP GREEN PORT', calls: 30, dwt: '660000', missing_dwt: 0 },
+        { period: '2026-01', to_name: 'GREEN PORT', calls: 25, dwt: '500000', missing_dwt: 0 },
+        { period: '2026-03', to_name: 'VIP GREENPORT', calls: 6, dwt: '132000', missing_dwt: 0 },
+      ]);
+    const history = await getVgrHistoryMonths('2026-03-05');
+    expect(history).toHaveLength(3);
+    expect(history[0]).toMatchObject({ period: '2026-01', status: 'complete', calls: 30, dwt: 660000 });
+    expect(history[1]).toMatchObject({ period: '2026-02', status: 'missing', calls: null, dwt: null });
+    expect(history[2]).toMatchObject({ period: '2026-03', status: 'current', calls: 6, dwt: 132000 });
+
+    sqlMock.fn.mockResolvedValueOnce([
+      { last_day: '2026-12-02', updated_at: '2026-12-02T07:00:00.000Z' },
+    ]);
+    expect(await getVgrReportMetadata(2026, '2026-12-02')).toEqual({
+      lastDay: '2026-12-02',
+      updatedAt: '2026-12-02T07:00:00.000Z',
+    });
+
+    sqlMock.fn.mockResolvedValueOnce([
+      { to_name: 'VIP GREEN PORT', calls: 210, dwt: '4600000', last_day: '2026-12-02' },
+      { to_name: 'GREEN PORT', calls: 180, dwt: '3600000', last_day: '2026-12-02' },
+    ]);
+    expect(await getVgrDataSummary()).toEqual({
+      totalCalls: 210,
+      totalDwt: 4600000,
+      lastDay: '2026-12-02',
+    });
+
+    sqlMock.fn
+      .mockResolvedValueOnce([{ days_with_data: 280, first_day: '2026-01-01', last_day: '2026-12-02' }])
+      .mockResolvedValueOnce([
+        { to_name: 'VIP GREEN PORT', calls: 210, dwt: '4600000', missing_dwt: 1 },
+        { to_name: 'GREEN PORT', calls: 180, dwt: '3600000', missing_dwt: 0 },
+        { to_name: 'DINH VU', calls: 300, dwt: '5100000', missing_dwt: 0 },
+      ]);
+    const admin = await getVgrAdminSummary();
+    expect(admin.daysWithData).toBe(280);
+    expect(admin.vgrCalls).toBe(210);
+    expect(admin.vgrDwt).toBe(4600000);
+    expect(admin.vgrMissingDwt).toBe(1);
+    expect(admin.greenPortExcludedCalls).toBe(180);
+    expect(admin.peerBreakdown).toHaveLength(6);
+    expect(admin.peerBreakdown.find(p => p.code === 'VIP GREEN PORT')).toEqual({
+      code: 'VIP GREEN PORT',
+      calls: 210,
+      dwt: 4600000,
+      missingDwt: 1,
+    });
   });
 });
