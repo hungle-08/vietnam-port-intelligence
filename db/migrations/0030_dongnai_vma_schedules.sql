@@ -1,5 +1,5 @@
 -- Shared Dong Nai Maritime Authority (VMA / portofAuthority=11) vessel schedule, shifting, cargo, and ship spec cache.
--- Designed to serve PDN (Go Dau A & B; Long Binh Tan stored regionally) now and PAP (Phuoc An) with zero extra migrations or cron jobs.
+-- Designed to serve PDN (Go Dau A & B, with Long Binh Tan stored regionally) now and PAP (Phuoc An) with zero extra migrations or cron jobs.
 
 CREATE TABLE IF NOT EXISTS dongnai_vma_arrivals (
   schedule_id bigint PRIMARY KEY,

@@ -1,0 +1,268 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const sqlMock = vi.hoisted(() => ({ fn: vi.fn() }));
+vi.mock('server-only', () => ({}));
+vi.mock('../src/lib/db', () => ({ getDb: () => sqlMock.fn }));
+
+import {
+  bucketCargoGroup,
+  normalizeCargoTonnes,
+  PDN_GO_DAU_TERMINALS,
+  PDN_TABS,
+  PDN_ZONES,
+} from '../src/lib/pdn/presentation';
+import {
+  PDN_LONG_BINH_TAN_PROFILE,
+  PDN_PORT_PROFILE,
+} from '../src/lib/pdn/profile';
+import { pdnMessages } from '../src/lib/pdn/messages';
+import {
+  aggregatePdnClusterMonths,
+  aggregatePdnMonths,
+  type DailyMetric,
+  type PdnZoneDailyRow,
+} from '../src/lib/pdn/monthly';
+import {
+  getPdnAdminSummary,
+  getPdnCargoSummary,
+  getPdnDailyData,
+  getPdnDataSummary,
+  getPdnReportMetadata,
+  getPdnTodayArrivals,
+} from '../src/lib/pdn/queries';
+
+beforeEach(() => {
+  sqlMock.fn.mockReset();
+});
+
+describe('PDN domain presentation, cargo helpers, and corporate profile', () => {
+  it('defines 4 PDN tabs, strictly limits live terminals to Go Dau A & B, and normalizes cargo tonnes & buckets', () => {
+    expect(PDN_TABS.map(t => t.id)).toEqual(['godau', 'godau-b', 'godau-a', 'long-binh-tan']);
+    expect(PDN_ZONES.map(z => z.code)).toEqual(['PDN_GO_DAU_B', 'PDN_GO_DAU_A']);
+    expect(PDN_GO_DAU_TERMINALS).toEqual(['PDN_GO_DAU_B', 'PDN_GO_DAU_A']);
+
+    expect(normalizeCargoTonnes(1600, 'TNE')).toBe(1600);
+    expect(normalizeCargoTonnes(250, 'MT')).toBe(250);
+    expect(normalizeCargoTonnes(100, 'TON')).toBe(100);
+    expect(normalizeCargoTonnes(2500, 'KGM')).toBeCloseTo(2.5, 5);
+    expect(normalizeCargoTonnes(296, 'TEU')).toBeNull();
+    expect(normalizeCargoTonnes(0, 'TNE')).toBeNull();
+    expect(normalizeCargoTonnes(null, 'TNE')).toBeNull();
+
+    expect(bucketCargoGroup('HÀNG KHÔ', 'XỈ SẮT')).toBe('dry');
+    expect(bucketCargoGroup('HÀNG LỎNG', 'LPG (KHÍ HÓA LỎNG)')).toBe('liquid');
+    expect(bucketCargoGroup('HÀNG BAO KIỆN', 'THÉP CUỘN')).toBe('general');
+  });
+
+  it('keeps PDN shareholders summing to 100, uses pdn-godau photo, and explicitly separates 67% container vs 33% bulk revenue', () => {
+    const shareSum = PDN_PORT_PROFILE.shareholders.reduce((sum, s) => sum + s.percent, 0);
+    expect(shareSum).toBeCloseTo(100, 2);
+    expect(PDN_PORT_PROFILE.photo).toBe('/images/ports/pdn-godau.jpg');
+    expect(PDN_PORT_PROFILE.financials[0].revenue.vi).toContain('1.616');
+    expect(PDN_PORT_PROFILE.revenueSplit.containerPercent).toBe(67);
+    expect(PDN_PORT_PROFILE.revenueSplit.generalBulkPercent).toBe(33);
+    expect(PDN_LONG_BINH_TAN_PROFILE.banner.vi).toContain('67%');
+    expect(PDN_LONG_BINH_TAN_PROFILE.banner.en).toContain('67%');
+    expect(PDN_LONG_BINH_TAN_PROFILE.sowatcoDistinction.vi).toContain('SOWATCO');
+
+    expect(pdnMessages('vi').title).toContain('Cảng Đồng Nai');
+    expect(pdnMessages('en').title).toContain('Dong Nai Port');
+  });
+});
+
+describe('PDN monthly & Go Dau A/B cluster aggregation', () => {
+  it('aggregates Go Dau B + Go Dau A monthly DWT, calls, shares, and declared tonnage cleanly', () => {
+    const days: DailyMetric[] = [
+      { day: '2026-01-01', available: true, calls: 3, dwt: 60000, missingDwt: 0 },
+      { day: '2026-02-01', available: true, calls: 1, dwt: null, missingDwt: 1 },
+    ];
+    const report = aggregatePdnMonths(days, 2026, '2026-03-10');
+    expect(report.totalCalls).toBe(4);
+    expect(report.totalDwt).toBe(60000);
+    expect(report.months[1].daysAvailable).toBe(1);
+    expect(report.months[1].dwt).toBeNull();
+
+    const zoneRows: PdnZoneDailyRow[] = [
+      { day: '2026-01-01', code: 'PDN_GO_DAU_B', calls: 2, dwt: 45000, missingDwt: 0 },
+      { day: '2026-01-01', code: 'PDN_GO_DAU_A', calls: 1, dwt: 15000, missingDwt: 0 },
+      { day: '2026-02-01', code: 'PDN_GO_DAU_B', calls: 1, dwt: null, missingDwt: 1 },
+    ];
+    const cluster = aggregatePdnClusterMonths(
+      days,
+      zoneRows,
+      [{ period: '2026-01', tonnes: 42500, goDauBTonnes: 31000, goDauATonnes: 11500 }],
+      2026,
+      '2026-03-10',
+    );
+    expect(cluster[0].goDauB.dwt).toBe(45000);
+    expect(cluster[0].goDauA.dwt).toBe(15000);
+    expect(cluster[0].goDauB.dwtShare).toBeCloseTo(75, 4);
+    expect(cluster[0].goDauA.dwtShare).toBeCloseTo(25, 4);
+    expect(cluster[0].declaredTonnes).toBe(42500);
+    expect(cluster[1].totalDwt).toBeNull();
+  });
+});
+
+describe('PDN DB queries (Go Dau A & B isolation and deduplicated cargo joins)', () => {
+  it('filters getPdnDailyData strictly to PDN_GO_DAU_A and PDN_GO_DAU_B and computes berth breakdown', async () => {
+    const captured: string[] = [];
+    sqlMock.fn.mockImplementation((strings: TemplateStringsArray) => {
+      const q = strings.join('?');
+      captured.push(q);
+      if (q.includes('covered_days')) {
+        return Promise.resolve([
+          { day: '2026-01-01' },
+          { day: '2026-01-02' },
+        ]);
+      }
+      if (q.includes('GROUP BY plan_date, terminal_code')) {
+        return Promise.resolve([
+          { day: '2026-01-01', terminal_code: 'PDN_GO_DAU_B', calls: 2, dwt: '45000', missing_dwt: 0 },
+          { day: '2026-01-01', terminal_code: 'PDN_GO_DAU_A', calls: 1, dwt: '15000', missing_dwt: 0 },
+        ]);
+      }
+      return Promise.resolve([
+        { terminal_code: 'PDN_GO_DAU_B', berth_code: 'B4', calls: 2, dwt: '45000' },
+        { terminal_code: 'PDN_GO_DAU_A', berth_code: 'A3', calls: 1, dwt: '15000' },
+      ]);
+    });
+
+    const data = await getPdnDailyData('2026-01-01', '2026-01-02');
+    expect(captured.length).toBe(3);
+    expect(captured[1]).toContain("'PDN_GO_DAU_B'");
+    expect(captured[1]).toContain("'PDN_GO_DAU_A'");
+    expect(captured[1]).not.toContain('PDN_LONG_BINH_TAN');
+    expect(captured[1]).not.toContain('PAP_PHUOC_AN');
+
+    expect(data.days).toEqual([
+      { day: '2026-01-01', available: true, calls: 3, dwt: 60000, missingDwt: 0 },
+      { day: '2026-01-02', available: true, calls: 0, dwt: 0, missingDwt: 0 },
+    ]);
+    expect(data.zoneDaily).toHaveLength(2);
+    expect(data.berthTotals).toEqual([
+      { terminalCode: 'PDN_GO_DAU_B', berthCode: 'B4', calls: 2, dwt: 45000 },
+      { terminalCode: 'PDN_GO_DAU_A', berthCode: 'A3', calls: 1, dwt: 15000 },
+    ]);
+  });
+
+  it('deduplicates itinerary plan_date in getPdnCargoSummary and excludes TEU / non-Go-Dau rows', async () => {
+    const captured: string[] = [];
+    sqlMock.fn.mockImplementation((strings: TemplateStringsArray) => {
+      captured.push(strings.join('?'));
+      return Promise.resolve([
+        {
+          period: '2026-01',
+          terminal_code: 'PDN_GO_DAU_B',
+          cargo_type_name: 'HÀNG KHÔ',
+          cargo_code_name: 'XỈ SẮT',
+          quantity: '28850',
+          unit: 'TNE',
+        },
+        {
+          period: '2026-01',
+          terminal_code: 'PDN_GO_DAU_A',
+          cargo_type_name: 'HÀNG LỎNG',
+          cargo_code_name: 'LPG',
+          quantity: '430',
+          unit: 'TNE',
+        },
+        {
+          period: '2026-01',
+          terminal_code: 'PDN_GO_DAU_A',
+          cargo_type_name: 'CONTAINER',
+          cargo_code_name: 'CONT',
+          quantity: '100',
+          unit: 'TEU',
+        },
+      ]);
+    });
+
+    const cargo = await getPdnCargoSummary('2026-01-01', '2026-12-31');
+    expect(captured[0]).toContain('MIN(plan_date)');
+    expect(captured[0]).toContain("'PDN_GO_DAU_B'");
+    expect(captured[0]).toContain("'PDN_GO_DAU_A'");
+    expect(cargo.totalTonnes).toBeCloseTo(29280, 2);
+    expect(cargo.byZone.PDN_GO_DAU_B.dry).toBeCloseTo(28850, 2);
+    expect(cargo.byZone.PDN_GO_DAU_A.liquid).toBeCloseTo(430, 2);
+    expect(cargo.monthly).toEqual([
+      { period: '2026-01', tonnes: 29280, goDauBTonnes: 28850, goDauATonnes: 430 },
+    ]);
+  });
+
+  it('queries today arrivals, metadata, data summary, and admin summary cleanly', async () => {
+    const responses: unknown[][] = [
+      [{ has_day: true, observed_at: '2026-12-03T01:05:00.000Z' }],
+      [
+        {
+          schedule_id: 216210,
+          arrived_at: '2026-12-03T00:00:00.000Z',
+          vessel_name: 'HẢI NAM 39',
+          terminal_code: 'PDN_GO_DAU_B',
+          berth_code: 'B4',
+          berth_name: 'Bến cảng Gò Dầu B, Cầu cảng số 4',
+          via_shifting: false,
+          ship_agency_name: 'VOSCO',
+          dwt: '29794',
+          loa: '175.5',
+          flag_code: 'VN',
+        },
+      ],
+      [{ last_day: '2026-12-03', updated_at: '2026-12-03T07:00:00.000Z' }],
+      [{ total_calls: 620, total_dwt: '4900000', last_day: '2026-12-03' }],
+      [
+        {
+          days_with_data: 330,
+          first_day: '2026-01-01',
+          last_day: '2026-12-03',
+          regional_arrivals: 4200,
+          go_dau_b_calls: 370,
+          go_dau_b_dwt: '3600000',
+          go_dau_a_calls: 250,
+          go_dau_a_dwt: '1300000',
+          long_binh_tan_calls: 72,
+          phuoc_an_calls: 1180,
+          shifted_pdn_calls: 14,
+        },
+      ],
+      [{ shiftings: 210 }],
+      [{ cargos: 5100 }],
+      [{ failed_runs: 0 }],
+    ];
+    const queries: string[] = [];
+    sqlMock.fn.mockImplementation((strings: TemplateStringsArray) => {
+      queries.push(strings.join('?'));
+      return Promise.resolve(responses.shift() ?? []);
+    });
+
+    const today = await getPdnTodayArrivals('2026-12-03');
+    expect(today.available).toBe(true);
+    expect(today.arrivals).toHaveLength(1);
+    expect(today.arrivals[0]).toMatchObject({
+      vesselName: 'HẢI NAM 39',
+      terminalCode: 'PDN_GO_DAU_B',
+      berthCode: 'B4',
+      dwt: 29794,
+    });
+
+    expect(await getPdnReportMetadata(2026, '2026-12-03')).toEqual({
+      lastDay: '2026-12-03',
+      updatedAt: '2026-12-03T07:00:00.000Z',
+    });
+
+    expect(await getPdnDataSummary()).toEqual({
+      totalCalls: 620,
+      totalDwt: 4900000,
+      lastDay: '2026-12-03',
+    });
+
+    const admin = await getPdnAdminSummary();
+    expect(admin.coverage.daysWithData).toBe(330);
+    expect(admin.totals.goDauBCalls).toBe(370);
+    expect(admin.totals.goDauACalls).toBe(250);
+    expect(admin.totals.longBinhTanCalls).toBe(72);
+    expect(admin.totals.phuocAnCalls).toBe(1180);
+    expect(admin.totals.regionalArrivals).toBe(4200);
+    expect(queries[1]).toContain("'PDN_GO_DAU_B'");
+    expect(queries[1]).toContain("'PDN_GO_DAU_A'");
+  });
+});
