@@ -24,7 +24,8 @@
     "haiphong:restore": "tsx scripts/restore-haiphong-history.ts",
     "cdn:backfill": "NODE_OPTIONS=--conditions=react-server tsx scripts/backfill-cdn-vma.ts",
     "cdn:enrich-dwt": "tsx scripts/enrich-cdn-missing-dwt.ts",
-    "gmd:backfill": "tsx scripts/backfill-gmd-hcm.ts"
+    "gmd:backfill": "tsx scripts/backfill-gmd-hcm.ts",
+    "dongnai:backfill": "NODE_OPTIONS=--conditions=react-server tsx scripts/backfill-dongnai-vma.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
