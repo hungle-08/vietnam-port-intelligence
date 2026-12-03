@@ -563,7 +563,7 @@ export function SgpReport({
         <FadeInView y={12}>
           <div className="php-report-heading php-hero-banner">
             <Image
-              src="/images/ports/sgp-saigonport.jpg"
+              src="/images/ports/sgp-caimap-aerial.jpg"
               alt={vi ? 'Hệ thống Cảng Sài Gòn (Tân Thuận & Sài Gòn – Hiệp Phước)' : 'Saigon Port network'}
               fill
               priority

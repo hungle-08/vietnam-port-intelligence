@@ -578,8 +578,8 @@ export function GmdReport({
         <FadeInView y={12}>
           <div className="php-report-heading php-hero-banner">
             <Image
-              src="/images/ports/gmd.jpg"
-              alt={vi ? 'Hệ thống cảng Gemadept (Nam Đình Vũ & Gemalink)' : 'Gemadept port network'}
+              src="/images/ports/gmd-gemalink-aerial.jpg"
+              alt={vi ? 'Siêu cảng nước sâu Gemalink (Gemadept)' : 'Gemalink deep-water international port (Gemadept)'}
               fill
               priority
               sizes="(min-width: 1200px) 1312px, 100vw"

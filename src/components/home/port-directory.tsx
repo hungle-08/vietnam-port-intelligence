@@ -11,7 +11,7 @@ import './port-directory.css';
 
 const PORT_CARD_MEDIA:Record<string,{src:string;kind?:'photo'|'logo'}>={
  PHP:{src:'/images/php-haiphong-banner.jpg'},
- GMD:{src:'/images/ports/gmd.jpg'},
+ GMD:{src:'/images/ports/gmd-gemalink-aerial.jpg'},
  VGR:{src:'/images/ports/vgr-aerial.jpg'},
  DVP:{src:'/images/ports/dvp.jpg'},
  PDN:{src:'/images/ports/pdn-godau.jpg'},
@@ -20,7 +20,7 @@ const PORT_CARD_MEDIA:Record<string,{src:string;kind?:'photo'|'logo'}>={
  DXP:{src:'/images/ports/dxp-aerial.jpg'},
  PSP:{src:'/images/ports/psp.jpg'},
  PAP:{src:'/images/ports/pap.jpg'},
- SGP:{src:'/images/ports/sgp-card.jpg'},
+ SGP:{src:'/images/ports/sgp-caimap-aerial.jpg'},
  QNP:{src:'/images/ports/qnp.jpg'},
  QSP:{src:'/images/ports/qsp-aerial.jpg'},
  NAP:{src:'/images/ports/nap.jpg'},

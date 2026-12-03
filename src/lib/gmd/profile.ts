@@ -104,7 +104,7 @@ export const GMD_TERMINAL_PROFILES: Record<GmdSiteId, GmdTerminalProfile> = {
       'CTCP Cảng Cái Mép Gemadept – Terminal Link (Gemalink)',
       'Cai Mep Gemadept – Terminal Link Port JSC (Gemalink)',
     ),
-    photo: '/images/region-south.jpg',
+    photo: '/images/ports/gmd-gemalink-aerial.jpg',
     website: 'https://gml.gemadept.com.vn/',
     keySpecs: [
       {
