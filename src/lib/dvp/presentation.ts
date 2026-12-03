@@ -77,5 +77,6 @@ export function matchDinhVuCorridorPeer(
 ): DinhVuPeerCode | null {
   if (!rawName) return null;
   const normalized = normalizeLocation(rawName);
-  return PEER_CODES.has(normalized) ? (normalized as DinhVuPeerCode) : null;
+  const canonical = normalized === 'VIP GREENPORT' ? 'VIP GREEN PORT' : normalized;
+  return PEER_CODES.has(canonical) ? (canonical as DinhVuPeerCode) : null;
 }
