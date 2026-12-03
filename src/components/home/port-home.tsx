@@ -39,6 +39,7 @@ export function PortHome({
  sgpPulse,
  dvpPulse,
  vgrPulse,
+ pdnPulse,
  currentDay,
  user=null,
  initialQuery='',
@@ -56,6 +57,7 @@ export function PortHome({
  sgpPulse?:HomePhpPulse;
  dvpPulse?:HomePhpPulse;
  vgrPulse?:HomePhpPulse;
+ pdnPulse?:HomePhpPulse;
  currentDay:string;
  user?:AccountUser|null;
  initialQuery?:string;
@@ -194,7 +196,7 @@ export function PortHome({
 
      {loadError
       ?<div role="alert" className="empty-message">{t.loadError}<Button onClick={()=>window.location.reload()}>{t.retry}</Button></div>
-      :<PortDirectory ports={filtered} locale={locale} selectedId={selected} phpPulse={phpPulse} cdnPulse={cdnPulse} gmdPulse={gmdPulse} sgpPulse={sgpPulse} dvpPulse={dvpPulse} vgrPulse={vgrPulse}/>}
+      :<PortDirectory ports={filtered} locale={locale} selectedId={selected} phpPulse={phpPulse} cdnPulse={cdnPulse} gmdPulse={gmdPulse} sgpPulse={sgpPulse} dvpPulse={dvpPulse} vgrPulse={vgrPulse} pdnPulse={pdnPulse}/>}
      {holdingSelected&&<div className="mt-4 max-w-sm"><PortDetails port={holdingSelected} locale={locale} onClose={()=>setSelected(null)}/></div>}
      <p className="directory-note">{t.evidenceNote} {t.mapMissing}</p>
     </section>

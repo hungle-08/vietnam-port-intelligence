@@ -476,7 +476,7 @@ export function PdnReport({
                   locale={locale}
                   year={year}
                   currentYear={currentYear}
-                  label={t.yearLabel}
+                  portPath="PDN"
                 />
               </div>
             </div>

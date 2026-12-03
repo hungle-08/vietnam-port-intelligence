@@ -33,7 +33,7 @@ const REGION_FALLBACK_PHOTO:Record<Region,string>={
  south:'/images/region-south.jpg',
 };
 
-const LIVE_PORT_ORDER=['PHP','CDN','GMD','SGP','DVP','VGR'] as const;
+const LIVE_PORT_ORDER=['PHP','CDN','GMD','SGP','DVP','VGR','PDN'] as const;
 
 export function PortDirectory({
  ports,
@@ -45,6 +45,7 @@ export function PortDirectory({
  sgpPulse,
  dvpPulse,
  vgrPulse,
+ pdnPulse,
 }:{
  ports:PortRecord[];
  locale:Locale;
@@ -55,6 +56,7 @@ export function PortDirectory({
  sgpPulse?:HomePhpPulse;
  dvpPulse?:HomePhpPulse;
  vgrPulse?:HomePhpPulse;
+ pdnPulse?:HomePhpPulse;
 }){
  const t=getMessages(locale),vi=locale==='vi';
  const reduced=useReducedMotion();
@@ -80,8 +82,9 @@ export function PortDirectory({
      const isSgp=ticker==='SGP';
      const isDvp=ticker==='DVP';
      const isVgr=ticker==='VGR';
-     const isLive=isPhp||isCdn||isGmd||isSgp||isDvp||isVgr;
-     const pulse=isPhp?phpPulse:isCdn?cdnPulse:isGmd?gmdPulse:isSgp?sgpPulse:isDvp?dvpPulse:isVgr?vgrPulse:undefined;
+     const isPdn=ticker==='PDN';
+     const isLive=isPhp||isCdn||isGmd||isSgp||isDvp||isVgr||isPdn;
+     const pulse=isPhp?phpPulse:isCdn?cdnPulse:isGmd?gmdPulse:isSgp?sgpPulse:isDvp?dvpPulse:isVgr?vgrPulse:isPdn?pdnPulse:undefined;
      const media=PORT_CARD_MEDIA[ticker]||PORT_CARD_MEDIA[port.internalCode]||{src:REGION_FALLBACK_PHOTO[port.region],kind:'photo' as const};
      const isLogo=media.kind==='logo';
      const regionLabel=port.entityType==='group'?(vi?'Hệ thống cảng':'Port network'):t[port.region];
@@ -181,6 +184,13 @@ export function PortDirectory({
           {vi
            ?'Theo dõi lượt tàu & sức chở DWT tại Cảng Xanh VIP cùng thị phần cụm container bán đảo Đình Vũ.'
            :'Planned inbound calls & DWT at VIP Greenport plus Dinh Vu peninsula container corridor share.'}
+         </p>
+        )}
+        {isPdn&&(
+         <p className="port-card-desc">
+          {vi
+           ?'Theo dõi lượt tàu, DWT & sản lượng hàng tại Cụm Gò Dầu A/B (sông Thị Vải); Long Bình Tân hiển thị hồ sơ cơ bản.'
+           :'Live inbound calls, DWT & cargo tonnage at Go Dau A/B (Thi Vai River); basic profile only for Long Binh Tan.'}
          </p>
         )}
 

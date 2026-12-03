@@ -111,7 +111,7 @@ export async function getPdnDailyData(fromDay: string, toDay: string): Promise<P
   const to = validateDay(toDay);
   const sql = getDb();
 
-  const [coveredRows, zoneRows, berthRows] = await Promise.all([
+  const [rawCovered, rawZones, rawBerths] = await Promise.all([
     sql`
       WITH covered_days AS (
         SELECT DISTINCT plan_date AS day
@@ -132,7 +132,7 @@ export async function getPdnDailyData(fromDay: string, toDay: string): Promise<P
       SELECT to_char(day, 'YYYY-MM-DD') AS day
       FROM covered_days
       ORDER BY day ASC
-    ` as Promise<Array<{ day: string }>>,
+    `,
     sql`
       SELECT
         to_char(plan_date, 'YYYY-MM-DD') AS day,
@@ -145,15 +145,7 @@ export async function getPdnDailyData(fromDay: string, toDay: string): Promise<P
         AND plan_date BETWEEN ${from}::date AND ${to}::date
       GROUP BY plan_date, terminal_code
       ORDER BY plan_date ASC, terminal_code ASC
-    ` as Promise<
-      Array<{
-        day: string;
-        terminal_code: PdnGoDauTerminal;
-        calls: number;
-        dwt: number | string | null;
-        missing_dwt: number;
-      }>
-    >,
+    `,
     sql`
       SELECT
         terminal_code,
@@ -165,15 +157,23 @@ export async function getPdnDailyData(fromDay: string, toDay: string): Promise<P
         AND plan_date BETWEEN ${from}::date AND ${to}::date
       GROUP BY terminal_code, COALESCE(berth_code, CASE WHEN terminal_code = 'PDN_GO_DAU_B' THEN 'GDB' ELSE 'GDA' END)
       ORDER BY terminal_code ASC, berth_code ASC
-    ` as Promise<
-      Array<{
-        terminal_code: PdnGoDauTerminal;
-        berth_code: string;
-        calls: number;
-        dwt: number | string | null;
-      }>
-    >,
+    `,
   ]);
+
+  const coveredRows = rawCovered as Array<{ day: string }>;
+  const zoneRows = rawZones as Array<{
+    day: string;
+    terminal_code: PdnGoDauTerminal;
+    calls: number;
+    dwt: number | string | null;
+    missing_dwt: number;
+  }>;
+  const berthRows = rawBerths as Array<{
+    terminal_code: PdnGoDauTerminal;
+    berth_code: string;
+    calls: number;
+    dwt: number | string | null;
+  }>;
 
   const zoneDaily: PdnZoneDailyRow[] = zoneRows.map(r => ({
     day: r.day,
@@ -409,7 +409,7 @@ export async function getPdnDataSummary(): Promise<PdnDataSummary> {
 
 export async function getPdnAdminSummary(): Promise<PdnAdminSummary> {
   const sql = getDb();
-  const [[arr], [shift], [cargo], [runs]] = await Promise.all([
+  const [rawArr, rawShift, rawCargo, rawRuns] = await Promise.all([
     sql`
       SELECT
         COUNT(DISTINCT plan_date)::int AS days_with_data,
@@ -424,29 +424,28 @@ export async function getPdnAdminSummary(): Promise<PdnAdminSummary> {
         COUNT(*) FILTER (WHERE terminal_code = 'PAP_PHUOC_AN')::int AS phuoc_an_calls,
         COUNT(*) FILTER (WHERE terminal_code IN ('PDN_GO_DAU_B', 'PDN_GO_DAU_A') AND via_shifting)::int AS shifted_pdn_calls
       FROM dongnai_vma_arrivals
-    ` as Promise<
-      Array<{
-        days_with_data: number;
-        first_day: string | null;
-        last_day: string | null;
-        regional_arrivals: number;
-        go_dau_b_calls: number;
-        go_dau_b_dwt: number | string | null;
-        go_dau_a_calls: number;
-        go_dau_a_dwt: number | string | null;
-        long_binh_tan_calls: number;
-        phuoc_an_calls: number;
-        shifted_pdn_calls: number;
-      }>
-    >,
-    sql`SELECT COUNT(*)::int AS shiftings FROM dongnai_vma_shiftings` as Promise<
-      Array<{ shiftings: number }>
-    >,
-    sql`SELECT COUNT(*)::int AS cargos FROM dongnai_vma_cargos` as Promise<Array<{ cargos: number }>>,
-    sql`SELECT COUNT(*)::int AS failed_runs FROM dongnai_vma_sync_runs WHERE status = 'failed'` as Promise<
-      Array<{ failed_runs: number }>
-    >,
+    `,
+    sql`SELECT COUNT(*)::int AS shiftings FROM dongnai_vma_shiftings`,
+    sql`SELECT COUNT(*)::int AS cargos FROM dongnai_vma_cargos`,
+    sql`SELECT COUNT(*)::int AS failed_runs FROM dongnai_vma_sync_runs WHERE status = 'failed'`,
   ]);
+
+  const [arr] = rawArr as Array<{
+    days_with_data: number;
+    first_day: string | null;
+    last_day: string | null;
+    regional_arrivals: number;
+    go_dau_b_calls: number;
+    go_dau_b_dwt: number | string | null;
+    go_dau_a_calls: number;
+    go_dau_a_dwt: number | string | null;
+    long_binh_tan_calls: number;
+    phuoc_an_calls: number;
+    shifted_pdn_calls: number;
+  }>;
+  const [shift] = rawShift as Array<{ shiftings: number }>;
+  const [cargo] = rawCargo as Array<{ cargos: number }>;
+  const [runs] = rawRuns as Array<{ failed_runs: number }>;
 
   return {
     coverage: {

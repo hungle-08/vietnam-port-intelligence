@@ -62,6 +62,13 @@ export const ADMIN_NAV_GROUPS=[
      icon:'ship' as const,
      soon:false,
     },
+    {
+     href:'/admin/pdn',
+     title:'Kế hoạch tàu & tổng DWT vào cảng (PDN)',
+     description:'PDN · Cảng Đồng Nai',
+     icon:'ship' as const,
+     soon:false,
+    },
    ],
   },
  {

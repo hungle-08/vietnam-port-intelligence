@@ -43,6 +43,10 @@ import { PdnReport } from '../src/components/ports/pdn-report';
 import { PdnClusterChart } from '../src/components/ports/pdn-cluster-chart';
 import { PdnLongBinhTan } from '../src/components/ports/pdn-long-binh-tan';
 import { PdnTodayArrivals } from '../src/components/ports/pdn-today-arrivals';
+import { PortDirectory } from '../src/components/home/port-directory';
+import { PortDetails } from '../src/components/home/port-details';
+import { PdnDataConfig } from '../src/components/admin/pdn-data-config';
+import type { PortRecord } from '../src/lib/ports/types';
 
 beforeEach(() => {
   sqlMock.fn.mockReset();
@@ -437,5 +441,107 @@ describe('PDN 4-tab report UI, Long Binh Tan 67% exclusion banner, and CSS/a11y 
     const pdnCss = readFileSync('src/components/ports/pdn-report.css', 'utf8');
     expect(pdnCss).toContain('.php-chart-detail');
     expect(pdnCss).toContain('.pdn-lbt-banner');
+  });
+});
+
+describe('PDN Home directory, Map details, and /admin/pdn integration', () => {
+  const pdnPort: PortRecord = {
+    internalCode: 'PDN',
+    nameVi: 'Cảng Đồng Nai',
+    nameEn: 'Dong Nai Port',
+    seaportName: 'Cảng biển Đồng Nai',
+    region: 'south',
+    sourceLocation: 'Đồng Nai',
+    address: 'KCN Gò Dầu & Long Bình Tân, tỉnh Đồng Nai',
+    latitude: 10.9,
+    longitude: 106.84,
+    mapVisible: true,
+    coordinateAccuracy: 'approximate',
+    operationalStatus: 'active',
+    officialCodes: [],
+    sources: { directory: null, codes: null, coordinates: null, operation: null },
+    verifiedAt: null,
+    website: 'https://www.dongnaiport.com.vn/',
+    stockTicker: 'PDN',
+    entityType: 'port',
+    exchange: 'HOSE',
+    sourceId: 'test',
+    appendix: 'I',
+    ordinal: 5,
+    sourcePages: [1],
+  };
+
+  it('renders PDN as a live card in PortDirectory with pdnPulse and detail link in PortDetails', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      const html = renderToStaticMarkup(
+        <PortDirectory
+          ports={[pdnPort]}
+          locale={locale}
+          selectedId={null}
+          pdnPulse={{
+            todayCalls: 4,
+            todayDwt: 58000,
+            totalCalls: 1485,
+            totalDwt: 12500000,
+            lastDay: '2026-12-03',
+          }}
+        />,
+      );
+      const $ = load(html);
+      expect($(`a.port-card.is-live[href="/${locale}/ports/PDN"]`)).toHaveLength(1);
+      expect(html).toContain(locale === 'vi' ? '1.485' : '1,485');
+      expect(html).toContain(locale === 'vi' ? 'Gò Dầu' : 'Go Dau');
+    }
+
+    const detailHtml = renderToStaticMarkup(
+      <PortDetails port={pdnPort} locale="vi" onClose={() => {}} />,
+    );
+    expect(load(detailHtml)('a.port-report-link[href="/vi/ports/PDN"]')).toHaveLength(1);
+  });
+
+  it('renders PdnDataConfig with Dong Nai VMA coverage, Go Dau B/A, Long Binh Tan exclusion note, Phuoc An PAP count, and report link', () => {
+    const html = renderToStaticMarkup(
+      <PdnDataConfig
+        config={{
+          enabled: true,
+          intervalDays: 1,
+          runHour: 8,
+          secondaryRunHour: 14,
+          sourceUrl: 'http://123.25.204.166',
+          revision: 1,
+          nextRunAt: '2026-12-04T01:00:00.000Z',
+          updatedAt: '2026-12-03T01:00:00.000Z',
+        }}
+        lastRunAt="2026-12-03T07:00:00.000Z"
+        summary={{
+          coverage: {
+            daysWithData: 337,
+            firstDay: '2026-01-01',
+            lastDay: '2026-12-03',
+            failedRuns: 0,
+          },
+          totals: {
+            regionalArrivals: 12853,
+            goDauBCalls: 920,
+            goDauBDwt: 9800000,
+            goDauACalls: 565,
+            goDauADwt: 3400000,
+            longBinhTanCalls: 112,
+            phuocAnCalls: 2964,
+            shiftedPdnCalls: 18,
+            shiftings: 1748,
+            cargos: 16964,
+          },
+        }}
+      />,
+    );
+    const $ = load(html);
+    expect($('a[href="/vi/ports/PDN"]')).toHaveLength(1);
+    expect(html).toContain('337 ngày');
+    expect(html).toContain('920');
+    expect(html).toContain('565');
+    expect(html).toContain('2.964');
+    expect(html).toContain('123.25.204.166');
+    expect(html).toContain('Long Bình Tân');
   });
 });

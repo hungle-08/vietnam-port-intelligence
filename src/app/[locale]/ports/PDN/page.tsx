@@ -140,7 +140,7 @@ export default async function PdnPortPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   return (
-    <Suspense fallback={<PageSkeleton locale={locale} variant="report" />}>
+    <Suspense fallback={<PageSkeleton locale={locale} variant="php" />}>
       <PdnReportContent locale={locale} searchParams={searchParams} />
     </Suspense>
   );
