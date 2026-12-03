@@ -1,7 +1,15 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { load } from 'cheerio';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sqlMock = vi.hoisted(() => ({ fn: vi.fn() }));
 vi.mock('server-only', () => ({}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/vi/ports/DVP',
+  useParams: () => ({ locale: 'vi' }),
+}));
+vi.mock('../src/lib/auth/actions', () => ({ logout: async () => {} }));
 vi.mock('../src/lib/db', () => ({ getDb: () => sqlMock.fn }));
 
 import {
@@ -25,6 +33,8 @@ import {
   getDvpReportMetadata,
   getDvpTodayArrivals,
 } from '../src/lib/dvp/queries';
+import { DvpReport } from '../src/components/ports/dvp-report';
+import { DvpCorridorChart } from '../src/components/ports/dvp-corridor-chart';
 
 beforeEach(() => {
   sqlMock.fn.mockReset();
@@ -241,5 +251,150 @@ describe('DVP shared Hai Phong DB queries', () => {
     expect(admin.peerBreakdown).toHaveLength(6);
     expect(admin.peerBreakdown[0]).toEqual({ code: 'DINH VU', calls: 300, dwt: 5100000, missingDwt: 1 });
     expect(admin.peerBreakdown[5]).toEqual({ code: 'PTSC DINH VU', calls: 0, dwt: null, missingDwt: 0 });
+  });
+});
+
+describe('DVP report & corridor SSR components', () => {
+  const sampleDays: DailyMetric[] = [
+    { day: '2026-01-01', available: true, calls: 2, dwt: 32000, missingDwt: 0 },
+    { day: '2026-02-01', available: true, calls: 1, dwt: 18000, missingDwt: 0 },
+  ];
+  const sampleReport = aggregateDvpMonths(sampleDays, 2026, '2026-02-15');
+  const sampleCorridor = aggregateDvpCorridorMonths(
+    sampleDays,
+    [
+      { day: '2026-01-01', code: 'DINH VU', calls: 2, dwt: 32000, missingDwt: 0 },
+      { day: '2026-01-01', code: 'TAN VU', calls: 2, dwt: 48000, missingDwt: 0 },
+      { day: '2026-02-01', code: 'DINH VU', calls: 1, dwt: 18000, missingDwt: 0 },
+      { day: '2026-02-01', code: 'NAM DINH VU', calls: 1, dwt: null, missingDwt: 1 },
+    ],
+    2026,
+    '2026-02-15',
+  );
+
+  it('renders DvpReport in both vi and en with hero KPIs, 2 tabs, profile/ecosystem, arrivals, and 12-month table', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      const html = renderToStaticMarkup(
+        <DvpReport
+          locale={locale}
+          today="2026-02-15"
+          year={2026}
+          currentYear={2026}
+          report={sampleReport}
+          corridorMonths={sampleCorridor}
+          historyMonths={[
+            {
+              period: '2026-01',
+              daysAvailable: 1,
+              daysExpected: 31,
+              status: 'partial',
+              dwt: 32000,
+              calls: 2,
+              missingDwt: 0,
+            },
+          ]}
+          metadata={{ lastDay: '2026-02-01', updatedAt: '2026-02-01T07:00:00.000Z' }}
+          todayArrivals={{
+            available: true,
+            observedAt: '2026-02-15T01:00:00.000Z',
+            arrivals: [
+              {
+                eventKey: 'k1',
+                plannedTime: '10:00',
+                vesselName: 'SITC HAI PHONG',
+                dwt: 21000,
+                loa: 172,
+                fromName: 'HON DAU',
+                agent: 'SITC',
+              },
+            ],
+          }}
+        />,
+      );
+      const $ = load(html);
+      expect(html).toContain('HOSE');
+      expect(html).toContain('DVP');
+      expect($('[role="tab"]')).toHaveLength(2);
+      expect($('[role="tab"]').map((_, el) => $(el).text().trim()).get()).toEqual(
+        locale === 'vi'
+          ? ['Cảng Đình Vũ', 'Cụm bán đảo Đình Vũ']
+          : ['Dinh Vu Port', 'Dinh Vu Corridor'],
+      );
+      expect(html).toContain(locale === 'vi' ? '513.942 TEU' : '513,942 TEU');
+      expect(html).toContain(locale === 'vi' ? '650.000 TEU' : '650,000 TEU');
+      expect(html).toContain('51%');
+      expect(html).toContain(locale === 'vi' ? '18,7%' : '18.7%');
+      expect(html).toContain(locale === 'vi' ? '8,533%' : '8.533%');
+      expect(html).toContain(locale === 'vi' ? 'Depot Minh Phương' : 'Minh Phuong');
+      expect(html).toContain('SITC');
+      expect(html).toContain('SITC HAI PHONG');
+      expect($('.php-monthly-table tbody tr')).toHaveLength(12);
+      expect($('.php-monthly-table tfoot tr')).toHaveLength(1);
+    }
+
+    const emptyHtml = renderToStaticMarkup(
+      <DvpReport
+        locale="vi"
+        today="2026-02-15"
+        year={2026}
+        currentYear={2026}
+        report={sampleReport}
+        corridorMonths={sampleCorridor}
+        historyMonths={[]}
+        metadata={{ lastDay: null, updatedAt: null }}
+        todayArrivals={{ available: false, observedAt: null, arrivals: [] }}
+      />,
+    );
+    expect(emptyHtml).toContain('Chưa có dữ liệu kế hoạch tàu cho hôm nay');
+
+    const errHtml = renderToStaticMarkup(
+      <DvpReport
+        locale="en"
+        today="2026-02-15"
+        year={2026}
+        currentYear={2026}
+        report={sampleReport}
+        corridorMonths={sampleCorridor}
+        historyMonths={[]}
+        metadata={{ lastDay: null, updatedAt: null }}
+        todayArrivals={{ available: false, observedAt: null, arrivals: [] }}
+        todayLoadError
+      />,
+    );
+    expect(errHtml).toContain('Could not load today’s vessel list');
+  });
+
+  it('renders DvpCorridorChart with all 6 peers, DVP badge, honest dash when DWT missing, and empty state', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      const html = renderToStaticMarkup(
+        <DvpCorridorChart locale={locale} year={2026} months={sampleCorridor} />,
+      );
+      const $ = load(html);
+      expect($('.cai-mep-key > div')).toHaveLength(6);
+      expect($('.dvp-corridor-badge').first().text()).toBe('DVP');
+      expect(html).toContain('VIP Greenport');
+      expect(html).toContain('PTSC Đình Vũ');
+    }
+
+    const missingDwtOnly = aggregateDvpCorridorMonths(
+      [{ day: '2026-02-01', available: true, calls: 0, dwt: 0, missingDwt: 0 }],
+      [
+        { day: '2026-02-01', code: 'DINH VU', calls: 1, dwt: 18000, missingDwt: 0 },
+        { day: '2026-02-01', code: 'NAM DINH VU', calls: 1, dwt: null, missingDwt: 1 },
+      ],
+      2026,
+      '2026-02-15',
+    );
+    const missingHtml = renderToStaticMarkup(
+      <DvpCorridorChart locale="vi" year={2026} months={missingDwtOnly} />,
+    );
+    const $m = load(missingHtml);
+    expect($m('.cai-mep-bar-values strong').first().text()).toBe('—');
+
+    const emptyCorridor = aggregateDvpCorridorMonths([], [], 2026, '2026-02-15');
+    const emptyHtml = renderToStaticMarkup(
+      <DvpCorridorChart locale="en" year={2026} months={emptyCorridor} />,
+    );
+    expect(emptyHtml).toContain('No Dinh Vu corridor data available');
   });
 });

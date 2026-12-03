@@ -1,0 +1,281 @@
+/* DVP-specific tokens and layout primitives (shared report theme lives in port-report-theme.css) */
+
+.dvp-report-site {
+  --dvp-accent-primary: #b5385a;
+  --dvp-accent-secondary: #0b74c4;
+  --dvp-owner-php: #0b74c4;
+  --dvp-owner-agri: #0f766e;
+  --dvp-owner-america: #b06210;
+  --dvp-owner-other: #94a3b8;
+}
+
+.dark .dvp-report-site {
+  --dvp-accent-primary: #f58fa8;
+  --dvp-accent-secondary: #58c1fa;
+  --dvp-owner-php: #58c1fa;
+  --dvp-owner-agri: #4edbbe;
+  --dvp-owner-america: #f5b74f;
+  --dvp-owner-other: #64748b;
+}
+
+.dvp-profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 2px;
+}
+
+.dvp-profile-scope {
+  margin-top: 14px;
+}
+
+.dvp-profile-key-specs {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 4px 0 0;
+  padding-top: 22px;
+  border-top: 1px solid var(--port-border);
+}
+
+.dvp-key-spec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 13px;
+  border: 1px solid var(--port-border);
+  background: var(--port-surface-subtle);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.dvp-key-spec:hover {
+  border-color: var(--port-border-strong);
+  background: var(--port-surface-tint);
+}
+
+.dvp-key-spec dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--port-ink-muted);
+}
+
+.dvp-key-spec dt svg {
+  color: var(--port-accent);
+  flex-shrink: 0;
+}
+
+.dvp-key-spec dd {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--port-ink-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.dvp-key-spec p {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--port-ink-body);
+}
+
+/* Throughput disclosures strip (actual 2025 vs 2026 AGM target) */
+.dvp-outputs-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px;
+  border-radius: 18px;
+  border: 1px solid var(--port-border);
+  background: var(--port-surface);
+  box-shadow: var(--port-card-shadow);
+}
+
+.dvp-outputs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dvp-output-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 13px;
+  border: 1px solid var(--port-border);
+  background: var(--port-surface-subtle);
+}
+
+.dvp-output-kind {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--port-accent) 14%, transparent);
+  color: var(--port-accent);
+}
+
+.dvp-output-kind[data-kind='actual'] {
+  background: color-mix(in srgb, #10b981 15%, transparent);
+  color: #059669;
+}
+
+.dark .dvp-output-kind[data-kind='actual'] {
+  color: #34d399;
+}
+
+.dvp-output-card strong {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: var(--port-ink-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.dvp-output-card span {
+  font-size: 12.5px;
+  color: var(--port-ink-body);
+}
+
+/* Supporting logistics ecosystem (Depot Minh Phuong & SITC - Dinh Vu) */
+.dvp-ecosystem-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 24px;
+  border-radius: 18px;
+  border: 1px solid var(--port-border);
+  background: var(--port-surface);
+  box-shadow: var(--port-card-shadow);
+}
+
+.dvp-ecosystem-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dvp-ecosystem-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--port-border);
+  background: var(--port-surface-subtle);
+}
+
+.dvp-ecosystem-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dvp-ecosystem-head h4 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--port-ink-strong);
+  line-height: 1.35;
+}
+
+.dvp-ecosystem-pct {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--port-accent) 14%, transparent);
+  color: var(--port-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.dvp-ecosystem-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 12px;
+  color: var(--port-ink-muted);
+}
+
+.dvp-ecosystem-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dvp-ecosystem-card p {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--port-ink-body);
+}
+
+/* Owners grid */
+.dvp-owner-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dvp-owner-role {
+  color: var(--port-ink-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* Dinh Vu corridor comparison badge & highlights */
+.dvp-corridor-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 750;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  background: color-mix(in srgb, var(--dvp-accent-primary) 16%, transparent);
+  color: var(--dvp-accent-primary);
+  border: 1px solid color-mix(in srgb, var(--dvp-accent-primary) 34%, transparent);
+}
+
+.dvp-corridor-section .cai-mep-key {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dvp-corridor-section .cai-mep-bar-row.is-dvp {
+  border-color: color-mix(in srgb, var(--dvp-accent-primary) 42%, var(--port-border));
+  background: color-mix(in srgb, var(--dvp-accent-primary) 7%, var(--port-surface-subtle));
+}
+
+@media (max-width: 960px) {
+  .dvp-profile-key-specs,
+  .dvp-corridor-section .cai-mep-key {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dvp-outputs-grid,
+  .dvp-ecosystem-grid,
+  .dvp-owner-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .dvp-profile-key-specs,
+  .dvp-corridor-section .cai-mep-key {
+    grid-template-columns: 1fr;
+  }
+  .dvp-outputs-section,
+  .dvp-ecosystem-section {
+    padding: 18px;
+  }
+}
