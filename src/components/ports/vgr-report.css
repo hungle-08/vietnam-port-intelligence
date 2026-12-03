@@ -1,0 +1,250 @@
+/* VGR-specific tokens and layout primitives (shared report theme lives in port-report-theme.css) */
+
+.vgr-report-site {
+  --vgr-accent-primary: #0f766e;
+  --vgr-owner-vsc: #0f766e;
+  --vgr-owner-evergreen: #0b74c4;
+  --vgr-owner-leadvisors: #b06210;
+  --vgr-owner-other: #94a3b8;
+}
+
+.dark .vgr-report-site {
+  --vgr-accent-primary: #4edbbe;
+  --vgr-owner-vsc: #4edbbe;
+  --vgr-owner-evergreen: #58c1fa;
+  --vgr-owner-leadvisors: #f5b74f;
+  --vgr-owner-other: #64748b;
+}
+
+.vgr-report-site .php-hero-banner {
+  --port-hict: #60a5fa;
+}
+
+.vgr-profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 2px;
+}
+
+.vgr-profile-scope {
+  margin-top: 14px;
+}
+
+.vgr-profile-key-specs {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 4px 0 0;
+  padding-top: 22px;
+  border-top: 1px solid var(--port-border);
+}
+
+.vgr-key-spec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 13px;
+  border: 1px solid var(--port-border);
+  background: var(--port-surface-subtle);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.vgr-key-spec:hover {
+  border-color: var(--port-border-strong);
+  background: var(--port-surface-tint);
+}
+
+.vgr-key-spec dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--port-ink-muted);
+}
+
+.vgr-key-spec dt svg {
+  color: var(--port-accent);
+  flex-shrink: 0;
+}
+
+.vgr-key-spec dd {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--port-ink-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.vgr-key-spec p {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--port-ink-body);
+}
+
+/* Financial disclosure strip (2025 actual vs 2026 AGM plan) */
+.vgr-financials-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 24px;
+  padding: 22px 24px;
+  border-radius: 18px;
+  border: 1px solid var(--port-border);
+  background: var(--port-surface);
+  box-shadow: var(--port-card-shadow);
+}
+
+/* VSC ecosystem scope separation card */
+.vgr-scope-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 24px;
+  padding: 22px 24px;
+  border-radius: 18px;
+  border: 1px solid var(--port-border);
+  background: var(--port-surface);
+  box-shadow: var(--port-card-shadow);
+}
+
+.vgr-financials-section h3,
+.vgr-scope-section h3 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--port-ink-strong);
+  line-height: 1.3;
+}
+
+.vgr-financials-grid,
+.vgr-excluded-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.vgr-financial-card,
+.vgr-excluded-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 13px;
+  border: 1px solid var(--port-border);
+  background: var(--port-surface-subtle);
+}
+
+.vgr-financial-card strong {
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  color: var(--port-ink-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.vgr-financial-pbt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vgr-accent-primary);
+}
+
+.vgr-financial-card p,
+.vgr-excluded-card p {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--port-ink-body);
+}
+
+.vgr-excluded-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vgr-excluded-head h4 {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--port-ink-strong);
+}
+
+.vgr-excluded-code {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  background: var(--muted);
+  border: 1px solid var(--port-border);
+  color: var(--port-ink-muted);
+}
+
+.vgr-owner-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vgr-owner-role {
+  color: var(--port-ink-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* Override corridor highlight to VGR emerald when rendered inside VGR report */
+.vgr-report-site .dvp-corridor-badge {
+  background: color-mix(in srgb, var(--vgr-accent-primary) 16%, transparent);
+  color: var(--vgr-accent-primary);
+  border-color: color-mix(in srgb, var(--vgr-accent-primary) 36%, transparent);
+}
+
+.vgr-report-site .dvp-corridor-section .cai-mep-bar-row.is-highlighted {
+  border-color: color-mix(in srgb, var(--vgr-accent-primary) 42%, var(--port-border));
+  background: color-mix(in srgb, var(--vgr-accent-primary) 7%, var(--port-surface-subtle));
+}
+
+.vgr-report-site .php-chart-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--port-border);
+  background: var(--port-surface-subtle);
+  font-size: 12.5px;
+  color: var(--port-ink-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.vgr-report-site .php-chart-detail strong {
+  color: var(--port-ink-strong);
+  font-weight: 650;
+}
+
+@media (max-width: 960px) {
+  .vgr-profile-key-specs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vgr-financials-grid,
+  .vgr-excluded-grid,
+  .vgr-owner-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .vgr-profile-key-specs {
+    grid-template-columns: 1fr;
+  }
+  .vgr-financials-section,
+  .vgr-scope-section {
+    padding: 18px;
+  }
+}

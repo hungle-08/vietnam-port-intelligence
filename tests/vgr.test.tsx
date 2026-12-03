@@ -1,7 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { load } from 'cheerio';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sqlMock = vi.hoisted(() => ({ fn: vi.fn() }));
 vi.mock('server-only', () => ({}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/vi/ports/VGR',
+  useParams: () => ({ locale: 'vi' }),
+}));
+vi.mock('../src/lib/auth/actions', () => ({ logout: async () => {} }));
 vi.mock('../src/lib/db', () => ({ getDb: () => sqlMock.fn }));
 
 import { matchDinhVuCorridorPeer } from '../src/lib/dvp/presentation';
@@ -29,6 +38,10 @@ import {
   getVgrReportMetadata,
   getVgrTodayArrivals,
 } from '../src/lib/vgr/queries';
+import { DinhVuCorridorChart } from '../src/components/ports/dinh-vu-corridor-chart';
+import { VgrReport } from '../src/components/ports/vgr-report';
+import { VgrMonthlyChart } from '../src/components/ports/vgr-monthly-chart';
+import { VgrTodayArrivals } from '../src/components/ports/vgr-today-arrivals';
 
 beforeEach(() => {
   sqlMock.fn.mockReset();
@@ -234,5 +247,202 @@ describe('VGR whole-region Hai Phong DB queries', () => {
       dwt: 4600000,
       missingDwt: 1,
     });
+  });
+});
+
+describe('VGR report, shared DinhVuCorridorChart, and UI regression contracts', () => {
+  const sampleDays: DailyMetric[] = [
+    { day: '2026-01-01', available: true, calls: 2, dwt: 44000, missingDwt: 0 },
+    { day: '2026-02-01', available: true, calls: 1, dwt: 22000, missingDwt: 0 },
+  ];
+  const sampleReport = aggregateVgrMonths(sampleDays, 2026, '2026-02-15');
+  const sampleCorridor = aggregateVgrCorridorMonths(
+    sampleDays,
+    [
+      { day: '2026-01-01', code: 'VIP GREEN PORT', calls: 2, dwt: 44000, missingDwt: 0 },
+      { day: '2026-01-01', code: 'DINH VU', calls: 2, dwt: 36000, missingDwt: 0 },
+      { day: '2026-02-01', code: 'VIP GREEN PORT', calls: 1, dwt: 22000, missingDwt: 0 },
+      { day: '2026-02-01', code: 'NAM DINH VU', calls: 1, dwt: null, missingDwt: 1 },
+    ],
+    2026,
+    '2026-02-15',
+  );
+
+  it('renders VgrReport in vi and en with hero, 2 tabs, specs, financials, shareholders, VSC scope separation, arrivals, and 12-month table', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      const html = renderToStaticMarkup(
+        <VgrReport
+          locale={locale}
+          today="2026-02-15"
+          year={2026}
+          currentYear={2026}
+          report={sampleReport}
+          corridorMonths={sampleCorridor}
+          historyMonths={[
+            {
+              period: '2026-01',
+              daysAvailable: 1,
+              daysExpected: 31,
+              status: 'partial',
+              dwt: 44000,
+              calls: 2,
+              missingDwt: 0,
+            },
+          ]}
+          metadata={{ lastDay: '2026-02-01', updatedAt: '2026-02-01T07:00:00.000Z' }}
+          todayArrivals={{
+            available: true,
+            observedAt: '2026-02-15T01:00:00.000Z',
+            arrivals: [
+              {
+                eventKey: 'v1',
+                plannedTime: '08:30',
+                vesselName: 'EVER CONFORM',
+                dwt: 22383,
+                loa: 172,
+                fromName: 'HON DAU',
+                agent: 'EVERGREEN',
+              },
+            ],
+          }}
+        />,
+      );
+      const $ = load(html);
+      expect(html).toContain('VGR');
+      expect(html).toContain('UPCOM');
+      expect($('[role="tab"]')).toHaveLength(2);
+      expect($('[role="tab"]').map((_, el) => $(el).text().trim()).get()).toEqual(
+        locale === 'vi'
+          ? ['Cảng Xanh VIP', 'Cụm bán đảo Đình Vũ']
+          : ['VIP Greenport', 'Dinh Vu Corridor'],
+      );
+      expect(html).toContain('400 m');
+      expect(html).toContain(locale === 'vi' ? '42.000 DWT' : '42,000 DWT');
+      expect(html).toContain(locale === 'vi' ? '12.000 TEU' : '12,000 TEU');
+      expect(html).toContain(locale === 'vi' ? '1.153 tỷ' : '1,153B');
+      expect(html).toContain(locale === 'vi' ? '1.021,6 tỷ' : '1,021.6B');
+      expect(html).toContain(locale === 'vi' ? '54,35%' : '54.35%');
+      expect(html).toContain(locale === 'vi' ? '21,74%' : '21.74%');
+      expect(html).toContain(locale === 'vi' ? '13,7%' : '13.7%');
+      expect(html).toContain('GREEN PORT');
+      expect(html).toContain('EVER CONFORM');
+      expect($('.php-monthly-table tbody tr')).toHaveLength(12);
+      expect($('.php-monthly-table tfoot tr')).toHaveLength(1);
+    }
+
+    const emptyHtml = renderToStaticMarkup(
+      <VgrReport
+        locale="vi"
+        today="2026-02-15"
+        year={2026}
+        currentYear={2026}
+        report={sampleReport}
+        corridorMonths={sampleCorridor}
+        historyMonths={[]}
+        metadata={{ lastDay: null, updatedAt: null }}
+        todayArrivals={{ available: false, observedAt: null, arrivals: [] }}
+      />,
+    );
+    expect(emptyHtml).toContain('Chưa có dữ liệu kế hoạch tàu cho hôm nay');
+
+    const errHtml = renderToStaticMarkup(
+      <VgrReport
+        locale="en"
+        today="2026-02-15"
+        year={2026}
+        currentYear={2026}
+        report={sampleReport}
+        corridorMonths={sampleCorridor}
+        historyMonths={[]}
+        metadata={{ lastDay: null, updatedAt: null }}
+        todayArrivals={{ available: false, observedAt: null, arrivals: [] }}
+        todayLoadError
+      />,
+    );
+    expect(errHtml).toContain('Could not load today’s vessel list');
+  });
+
+  it('renders shared DinhVuCorridorChart highlighting VGR with VGR badge and dash on missing DWT', () => {
+    const html = renderToStaticMarkup(
+      <DinhVuCorridorChart
+        locale="vi"
+        year={2026}
+        months={sampleCorridor}
+        highlightPeer="VIP GREEN PORT"
+      />,
+    );
+    const $ = load(html);
+    expect($('.cai-mep-key > div')).toHaveLength(6);
+    expect($('.dvp-corridor-badge').first().text()).toBe('VGR');
+    expect($('.cai-mep-bar-row.is-highlighted')).toHaveLength(1);
+
+    const missingOnly = aggregateVgrCorridorMonths(
+      [{ day: '2026-02-01', available: true, calls: 0, dwt: 0, missingDwt: 0 }],
+      [
+        { day: '2026-02-01', code: 'VIP GREEN PORT', calls: 1, dwt: 22000, missingDwt: 0 },
+        { day: '2026-02-01', code: 'NAM DINH VU', calls: 1, dwt: null, missingDwt: 1 },
+      ],
+      2026,
+      '2026-02-15',
+    );
+    const missingHtml = renderToStaticMarkup(
+      <DinhVuCorridorChart
+        locale="en"
+        year={2026}
+        months={missingOnly}
+        highlightPeer="VIP GREEN PORT"
+      />,
+    );
+    expect(load(missingHtml)('.cai-mep-bar-values strong').first().text()).toBe('—');
+  });
+
+  it('satisfies UI CSS & accessibility regression contracts across corridor chart, monthly chart, arrivals footer, and profile CSS', () => {
+    const corridorSrc = readFileSync('src/components/ports/dinh-vu-corridor-chart.tsx', 'utf8');
+    expect(corridorSrc).toContain("import './lach-huyen-chart.css'");
+    expect(corridorSrc).toContain("import './php-contribution-chart.css'");
+    expect(corridorSrc).toContain("import './gmd-report.css'");
+    expect(corridorSrc).toContain("import './dvp-report.css'");
+
+    const months = aggregateVgrMonths(
+      [
+        { day: '2026-01-01', available: true, calls: 2, dwt: 44000, missingDwt: 0 },
+        { day: '2026-02-01', available: true, calls: 1, dwt: null, missingDwt: 1 },
+      ],
+      2026,
+      '2026-03-10',
+    ).months;
+    const chartHtml = renderToStaticMarkup(<VgrMonthlyChart locale="vi" year={2026} months={months} />);
+    const $c = load(chartHtml);
+    expect(chartHtml).not.toContain('php-chart-unit');
+    expect(chartHtml).not.toContain('php-chart-total');
+    expect($c('.php-chart-bar-total')).toHaveLength(1);
+    expect($c('g.php-chart-month[tabindex="0"][role="button"]')).toHaveLength(2);
+    expect($c('g.php-chart-month').eq(1).find('text.php-chart-axis').text().trim()).toBe('—');
+
+    const liveArr = renderToStaticMarkup(
+      <VgrTodayArrivals
+        locale="vi"
+        day="2026-12-02"
+        data={{ available: true, observedAt: '2026-12-02T01:05:00.000Z', arrivals: [] }}
+      />,
+    );
+    expect(load(liveArr)('.php-today-arrivals-footer')).toHaveLength(1);
+    expect(load(liveArr)('.php-today-arrivals-updated')).toHaveLength(1);
+
+    const errArr = renderToStaticMarkup(
+      <VgrTodayArrivals
+        locale="vi"
+        day="2026-12-02"
+        data={{ available: true, observedAt: '2026-12-02T01:05:00.000Z', arrivals: [] }}
+        loadError
+      />,
+    );
+    expect(load(errArr)('.php-today-arrivals-updated')).toHaveLength(0);
+
+    const vgrCss = readFileSync('src/components/ports/vgr-report.css', 'utf8');
+    expect(vgrCss).toContain('.php-chart-detail');
+    expect(vgrCss).toMatch(/\.vgr-financials-section\s*\{[^}]*margin-bottom:/);
+    expect(vgrCss).toMatch(/\.vgr-scope-section\s*\{[^}]*margin-bottom:/);
+    expect(vgrCss).toMatch(/\.vgr-financials-section h3,\s*\.vgr-scope-section h3\s*\{/);
   });
 });
