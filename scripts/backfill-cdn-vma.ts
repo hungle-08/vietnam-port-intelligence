@@ -1,6 +1,6 @@
 import { db } from './db-runtime';
 import { collectCdnVmaRange } from '../src/lib/cdn/collect';
-import { saveCdnVmaRange } from '../src/lib/cdn/repository';
+import { loadKnownCdnShips, saveCdnVmaRange } from '../src/lib/cdn/repository';
 import { validateDay, vietnamDay } from '../src/lib/php/config';
 
 const option = (name: string, fallback: string) => {
@@ -9,12 +9,22 @@ const option = (name: string, fallback: string) => {
 };
 
 async function main() {
-  const fromDate = validateDay(option('--from', '2026-11-01'));
+  const fromDate = validateDay(option('--from', '2026-01-01'));
   const toDate = validateDay(option('--to', vietnamDay()));
   if (fromDate > toDate) throw new Error('Invalid backfill range: --from must be <= --to');
 
-  console.log(`Collecting Da Nang VMA schedules from ${fromDate} to ${toDate}...`);
-  const collection = await collectCdnVmaRange(fromDate, toDate);
+  const sql = db();
+  const knownShips = await loadKnownCdnShips(sql);
+
+  console.log(
+    `Collecting Da Nang VMA schedules from ${fromDate} to ${toDate} (${knownShips.size} cached IMO ships)...`,
+  );
+  const collection = await collectCdnVmaRange(fromDate, toDate, {
+    pageSize: 100,
+    maxPages: 150,
+    enrichConcurrency: 6,
+    knownShips,
+  });
   console.log(
     `Collected ${collection.arrivals.length} arrivals (${collection.arrivals.filter(a => a.isCdnBerth).length} CDN Tien Sa), ` +
       `${collection.shiftings.length} shiftings, ${collection.cargos.length} cargo rows ` +
@@ -22,7 +32,6 @@ async function main() {
       `avg ${collection.telemetry.avgLatencyMs}ms, max ${collection.telemetry.maxLatencyMs}ms).`,
   );
 
-  const sql = db();
   const saved = await saveCdnVmaRange(sql, collection, `CLI backfill ${fromDate}..${toDate}`);
   console.log(JSON.stringify({ fromDate, toDate, ...saved, telemetry: {
     httpRequests: collection.telemetry.httpRequests,
