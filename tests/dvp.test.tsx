@@ -35,6 +35,10 @@ import {
 } from '../src/lib/dvp/queries';
 import { DvpReport } from '../src/components/ports/dvp-report';
 import { DvpCorridorChart } from '../src/components/ports/dvp-corridor-chart';
+import { PortDirectory } from '../src/components/home/port-directory';
+import { PortDetails } from '../src/components/home/port-details';
+import { DvpDataConfig } from '../src/components/admin/dvp-data-config';
+import type { PortRecord } from '../src/lib/ports/types';
 
 beforeEach(() => {
   sqlMock.fn.mockReset();
@@ -396,5 +400,103 @@ describe('DVP report & corridor SSR components', () => {
       <DvpCorridorChart locale="en" year={2026} months={emptyCorridor} />,
     );
     expect(emptyHtml).toContain('No Dinh Vu corridor data available');
+  });
+});
+
+describe('DVP home directory, map details, and /admin/dvp integration', () => {
+  const dvpPort: PortRecord = {
+    internalCode: 'VN-DVP',
+    nameVi: 'CTCP Đầu tư và Phát triển Cảng Đình Vũ',
+    nameEn: 'Dinh Vu Port Investment and Development JSC',
+    seaportName: 'Cảng biển Hải Phòng',
+    region: 'north',
+    sourceLocation: 'Hải Phòng',
+    address: 'Đình Vũ, Đông Hải, Hải Phòng',
+    latitude: 20.84,
+    longitude: 106.76,
+    coordinateAccuracy: 'approximate',
+    operationalStatus: 'active',
+    officialCodes: [],
+    sources: { directory: null, codes: null, coordinates: null, operation: null },
+    verifiedAt: null,
+    website: 'https://dinhvuport.com.vn/',
+    stockTicker: 'DVP',
+    entityType: 'port',
+    exchange: 'HOSE',
+    sourceId: 'test',
+    appendix: 'I',
+    ordinal: 1,
+    sourcePages: [1],
+  };
+
+  it('renders DVP as a live link card in PortDirectory with dvpPulse and detail link in PortDetails', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      const html = renderToStaticMarkup(
+        <PortDirectory
+          ports={[dvpPort]}
+          locale={locale}
+          selectedId={null}
+          dvpPulse={{
+            todayCalls: 3,
+            todayDwt: 54000,
+            totalCalls: 420,
+            totalDwt: 7200000,
+            lastDay: '2026-12-02',
+          }}
+        />,
+      );
+      const $ = load(html);
+      expect($(`a.port-card.is-live[href="/${locale}/ports/DVP"]`)).toHaveLength(1);
+      expect(html).toContain('420');
+      expect(html).toContain(locale === 'vi' ? 'bán đảo Đình Vũ' : 'Dinh Vu peninsula');
+    }
+
+    const detailHtml = renderToStaticMarkup(
+      <PortDetails port={dvpPort} locale="vi" onClose={() => {}} />,
+    );
+    const $d = load(detailHtml);
+    expect($d('a.port-report-link[href="/vi/ports/DVP"]')).toHaveLength(1);
+  });
+
+  it('renders DvpDataConfig with Hai Phong coverage, 6 corridor peers, and links to /admin/php and /vi/ports/DVP', () => {
+    const html = renderToStaticMarkup(
+      <DvpDataConfig
+        config={{
+          enabled: true,
+          intervalDays: 1,
+          runHour: 0,
+          secondaryRunHour: 14,
+          sourceUrl: 'https://cangvuhaiphong.gov.vn/ke-hoach-tau/',
+          revision: 1,
+          nextRunAt: '2026-12-03T01:00:00.000Z',
+          updatedAt: '2026-12-02T01:00:00.000Z',
+        }}
+        lastRunAt="2026-12-02T07:00:00.000Z"
+        summary={{
+          daysWithData: 300,
+          firstDay: '2026-01-01',
+          lastDay: '2026-12-02',
+          dvpCalls: 320,
+          dvpDwt: 5400000,
+          dvpMissingDwt: 2,
+          regionalSnapshotDays: 280,
+          peerBreakdown: [
+            { code: 'DINH VU', calls: 300, dwt: 5100000, missingDwt: 1 },
+            { code: 'TAN VU', calls: 450, dwt: 8200000, missingDwt: 0 },
+            { code: 'NAM DINH VU', calls: 380, dwt: 7600000, missingDwt: 0 },
+            { code: 'VIP GREEN PORT', calls: 290, dwt: 5300000, missingDwt: 0 },
+            { code: 'NAM HAI DINH VU', calls: 210, dwt: 3900000, missingDwt: 0 },
+            { code: 'PTSC DINH VU', calls: 150, dwt: 2400000, missingDwt: 0 },
+          ],
+        }}
+      />,
+    );
+    const $ = load(html);
+    expect($('a[href="/admin/php"]')).toHaveLength(1);
+    expect($('a[href="/vi/ports/DVP"]')).toHaveLength(1);
+    expect(html).toContain('300 ngày');
+    expect(html).toContain('280 ngày');
+    expect(html).toContain('VIP Greenport');
+    expect(html).toContain('PTSC Đình Vũ');
   });
 });

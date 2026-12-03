@@ -33,7 +33,7 @@ const REGION_FALLBACK_PHOTO:Record<Region,string>={
  south:'/images/region-south.jpg',
 };
 
-const LIVE_PORT_ORDER=['PHP','CDN','GMD','SGP'] as const;
+const LIVE_PORT_ORDER=['PHP','CDN','GMD','SGP','DVP'] as const;
 
 export function PortDirectory({
  ports,
@@ -43,6 +43,7 @@ export function PortDirectory({
  cdnPulse,
  gmdPulse,
  sgpPulse,
+ dvpPulse,
 }:{
  ports:PortRecord[];
  locale:Locale;
@@ -51,6 +52,7 @@ export function PortDirectory({
  cdnPulse?:HomePhpPulse;
  gmdPulse?:HomePhpPulse;
  sgpPulse?:HomePhpPulse;
+ dvpPulse?:HomePhpPulse;
 }){
  const t=getMessages(locale),vi=locale==='vi';
  const reduced=useReducedMotion();
@@ -74,8 +76,9 @@ export function PortDirectory({
      const isCdn=ticker==='CDN';
      const isGmd=ticker==='GMD';
      const isSgp=ticker==='SGP';
-     const isLive=isPhp||isCdn||isGmd||isSgp;
-     const pulse=isPhp?phpPulse:isCdn?cdnPulse:isGmd?gmdPulse:isSgp?sgpPulse:undefined;
+     const isDvp=ticker==='DVP';
+     const isLive=isPhp||isCdn||isGmd||isSgp||isDvp;
+     const pulse=isPhp?phpPulse:isCdn?cdnPulse:isGmd?gmdPulse:isSgp?sgpPulse:isDvp?dvpPulse:undefined;
      const media=PORT_CARD_MEDIA[ticker]||PORT_CARD_MEDIA[port.internalCode]||{src:REGION_FALLBACK_PHOTO[port.region],kind:'photo' as const};
      const isLogo=media.kind==='logo';
      const regionLabel=port.entityType==='group'?(vi?'Hệ thống cảng':'Port network'):t[port.region];
@@ -161,6 +164,13 @@ export function PortDirectory({
           {vi
            ?'Theo dõi lượt tàu & sức chở DWT tại Cảng Tân Thuận và Sài Gòn – Hiệp Phước cùng tab riêng 4 liên doanh Cái Mép.'
            :'Planned inbound calls & DWT at Tan Thuan and Saigon – Hiep Phuoc plus a dedicated 4-JV Cai Mep tab.'}
+         </p>
+        )}
+        {isDvp&&(
+         <p className="port-card-desc">
+          {vi
+           ?'Theo dõi lượt tàu & sức chở DWT tại Cảng Đình Vũ cùng thị phần cụm container bán đảo Đình Vũ.'
+           :'Planned inbound calls & DWT at Dinh Vu Port plus Dinh Vu peninsula container corridor share.'}
          </p>
         )}
 

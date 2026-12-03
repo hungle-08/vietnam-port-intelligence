@@ -48,6 +48,13 @@ export const ADMIN_NAV_GROUPS=[
      icon:'ship' as const,
      soon:false,
     },
+    {
+     href:'/admin/dvp',
+     title:'Kế hoạch tàu & tổng DWT vào cảng (DVP)',
+     description:'DVP · Cảng Đình Vũ',
+     icon:'ship' as const,
+     soon:false,
+    },
    ],
   },
  {

@@ -9,6 +9,7 @@ import {getPhpDataSummary,getPhpTodayArrivals} from '@/lib/php/repository';
 import {getCdnDataSummary,getCdnTodayArrivals} from '@/lib/cdn/queries';
 import {getGmdDataSummary,getGmdTodayArrivals} from '@/lib/gmd/queries';
 import {getSgpDataSummary,getSgpTodayArrivals} from '@/lib/sgp/queries';
+import {getDvpDataSummary,getDvpTodayArrivals} from '@/lib/dvp/queries';
 import {fetchTradeData} from '@/lib/trade/api';
 import { PortHome, type HomePhpPulse } from '@/components/home/port-home';
 import type { Metadata } from 'next';
@@ -20,7 +21,7 @@ async function DirectoryHome({locale,searchParams}:{locale:Locale;searchParams:P
  const user=await requireUser(locale);
  const today=vietnamDay();
  let ports: Awaited<ReturnType<typeof getPortDirectory>>=[];let loadError=false;
- const [portResult,tradeResult,todayResult,summaryResult,cdnTodayResult,cdnSummaryResult,gmdTodayResult,gmdSummaryResult,sgpTodayResult,sgpSummaryResult]=await Promise.allSettled([
+ const [portResult,tradeResult,todayResult,summaryResult,cdnTodayResult,cdnSummaryResult,gmdTodayResult,gmdSummaryResult,sgpTodayResult,sgpSummaryResult,dvpTodayResult,dvpSummaryResult]=await Promise.allSettled([
   getPortDirectory(),
   fetchTradeData(),
   getPhpTodayArrivals(today),
@@ -31,6 +32,8 @@ async function DirectoryHome({locale,searchParams}:{locale:Locale;searchParams:P
   getGmdDataSummary(),
   getSgpTodayArrivals(today),
   getSgpDataSummary(),
+  getDvpTodayArrivals(today),
+  getDvpDataSummary(),
  ]);
  if(portResult.status==='fulfilled')ports=portResult.value;else loadError=true;
  const phpPulse:HomePhpPulse={
@@ -61,9 +64,16 @@ async function DirectoryHome({locale,searchParams}:{locale:Locale;searchParams:P
   totalCalls:sgpSummaryResult.status==='fulfilled'?sgpSummaryResult.value.totalCalls:null,
   lastDay:sgpSummaryResult.status==='fulfilled'?sgpSummaryResult.value.lastDay:null,
  };
+ const dvpPulse:HomePhpPulse={
+  todayCalls:dvpTodayResult.status==='fulfilled'&&dvpTodayResult.value.available?dvpTodayResult.value.arrivals.length:null,
+  todayDwt:dvpTodayResult.status==='fulfilled'&&dvpTodayResult.value.available?dvpTodayResult.value.arrivals.reduce((s,a)=>s+(a.dwt??0),0):null,
+  totalDwt:dvpSummaryResult.status==='fulfilled'?dvpSummaryResult.value.totalDwt:null,
+  totalCalls:dvpSummaryResult.status==='fulfilled'?dvpSummaryResult.value.totalCalls:null,
+  lastDay:dvpSummaryResult.status==='fulfilled'?dvpSummaryResult.value.lastDay:null,
+ };
  const query=await searchParams;
  const region=typeof query.region==='string'&&['all','north','central','south'].includes(query.region)?query.region:'all';
- return <PortHome user={user} locale={locale} ports={ports} loadError={loadError} tradeDataset={tradeResult.status==='fulfilled'?tradeResult.value:undefined} tradeLoadError={tradeResult.status==='rejected'} phpPulse={phpPulse} cdnPulse={cdnPulse} gmdPulse={gmdPulse} sgpPulse={sgpPulse} currentDay={today} initialQuery={typeof query.q==='string'?query.q:''} initialRegion={region} initialSelected={typeof query.port==='string'?query.port:null}/>;
+ return <PortHome user={user} locale={locale} ports={ports} loadError={loadError} tradeDataset={tradeResult.status==='fulfilled'?tradeResult.value:undefined} tradeLoadError={tradeResult.status==='rejected'} phpPulse={phpPulse} cdnPulse={cdnPulse} gmdPulse={gmdPulse} sgpPulse={sgpPulse} dvpPulse={dvpPulse} currentDay={today} initialQuery={typeof query.q==='string'?query.q:''} initialRegion={region} initialSelected={typeof query.port==='string'?query.port:null}/>;
 }
 export default async function Page({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}) {
  const {locale}=await params;if(!isLocale(locale)) notFound();
