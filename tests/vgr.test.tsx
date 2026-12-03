@@ -128,9 +128,10 @@ describe('VGR whole-region Hai Phong DB queries', () => {
           { day: '2026-01-01', to_name: 'VIP GREENPORT', calls: 1, dwt: 18000, missing_dwt: 0 },
           { day: '2026-01-01', to_name: 'GREEN PORT', calls: 2, dwt: 40000, missing_dwt: 0 },
           { day: '2026-01-01', to_name: 'DINH VU', calls: 1, dwt: 15000, missing_dwt: 0 },
+          { day: '2026-01-03', to_name: 'VIP GREEN PORT', calls: 1, dwt: null, missing_dwt: 1 },
         ]);
       }
-      return Promise.resolve([{ day: '2026-01-01' }, { day: '2026-01-02' }]);
+      return Promise.resolve([{ day: '2026-01-01' }, { day: '2026-01-02' }, { day: '2026-01-03' }]);
     });
 
     const result = await getVgrDailyData('2026-01-01', '2026-01-03');
@@ -139,11 +140,13 @@ describe('VGR whole-region Hai Phong DB queries', () => {
     expect(result.vgrDays).toEqual([
       { day: '2026-01-01', available: true, calls: 2, dwt: 40383, missingDwt: 0 },
       { day: '2026-01-02', available: true, calls: 0, dwt: 0, missingDwt: 0 },
+      { day: '2026-01-03', available: true, calls: 1, dwt: null, missingDwt: 1 },
     ]);
-    expect(result.corridorDays).toHaveLength(2);
+    expect(result.corridorDays).toHaveLength(3);
     expect(result.corridorDaily).toEqual([
       { day: '2026-01-01', code: 'VIP GREEN PORT', calls: 2, dwt: 40383, missingDwt: 0 },
       { day: '2026-01-01', code: 'DINH VU', calls: 1, dwt: 15000, missingDwt: 0 },
+      { day: '2026-01-03', code: 'VIP GREEN PORT', calls: 1, dwt: null, missingDwt: 1 },
     ]);
   });
 
@@ -196,48 +199,52 @@ describe('VGR whole-region Hai Phong DB queries', () => {
     });
   });
 
-  it('builds whole-region history, metadata, data summary, and admin summary with greenPortExcludedCalls', async () => {
-    sqlMock.fn
-      .mockResolvedValueOnce([
+  it('builds whole-region history, metadata, data summary, and admin summary with greenPortExcludedCalls and SQL gating', async () => {
+    const capturedQueries: { sql: string; params: unknown[] }[] = [];
+    const responses: unknown[][] = [
+      [
         { period: '2026-01', days: 31 },
         { period: '2026-03', days: 5 },
-      ])
-      .mockResolvedValueOnce([
+      ],
+      [
         { period: '2026-01', to_name: 'VIP GREEN PORT', calls: 30, dwt: '660000', missing_dwt: 0 },
         { period: '2026-01', to_name: 'GREEN PORT', calls: 25, dwt: '500000', missing_dwt: 0 },
         { period: '2026-03', to_name: 'VIP GREENPORT', calls: 6, dwt: '132000', missing_dwt: 0 },
-      ]);
+      ],
+      [{ last_day: '2026-12-02', updated_at: '2026-12-02T07:00:00.000Z' }],
+      [
+        { to_name: 'VIP GREEN PORT', calls: 210, dwt: '4600000', last_day: '2026-12-02' },
+        { to_name: 'GREEN PORT', calls: 180, dwt: '3600000', last_day: '2026-12-02' },
+      ],
+      [{ days_with_data: 280, first_day: '2026-01-01', last_day: '2026-12-02' }],
+      [
+        { to_name: 'VIP GREEN PORT', calls: 210, dwt: '4600000', missing_dwt: 1 },
+        { to_name: 'GREEN PORT', calls: 180, dwt: '3600000', missing_dwt: 0 },
+        { to_name: 'DINH VU', calls: 300, dwt: '5100000', missing_dwt: 0 },
+      ],
+    ];
+    sqlMock.fn.mockImplementation((strings: TemplateStringsArray, ...params: unknown[]) => {
+      capturedQueries.push({ sql: strings.join('?'), params });
+      return Promise.resolve(responses.shift() ?? []);
+    });
+
     const history = await getVgrHistoryMonths('2026-03-05');
     expect(history).toHaveLength(3);
     expect(history[0]).toMatchObject({ period: '2026-01', status: 'complete', calls: 30, dwt: 660000 });
     expect(history[1]).toMatchObject({ period: '2026-02', status: 'missing', calls: null, dwt: null });
     expect(history[2]).toMatchObject({ period: '2026-03', status: 'current', calls: 6, dwt: 132000 });
 
-    sqlMock.fn.mockResolvedValueOnce([
-      { last_day: '2026-12-02', updated_at: '2026-12-02T07:00:00.000Z' },
-    ]);
     expect(await getVgrReportMetadata(2026, '2026-12-02')).toEqual({
       lastDay: '2026-12-02',
       updatedAt: '2026-12-02T07:00:00.000Z',
     });
 
-    sqlMock.fn.mockResolvedValueOnce([
-      { to_name: 'VIP GREEN PORT', calls: 210, dwt: '4600000', last_day: '2026-12-02' },
-      { to_name: 'GREEN PORT', calls: 180, dwt: '3600000', last_day: '2026-12-02' },
-    ]);
     expect(await getVgrDataSummary()).toEqual({
       totalCalls: 210,
       totalDwt: 4600000,
       lastDay: '2026-12-02',
     });
 
-    sqlMock.fn
-      .mockResolvedValueOnce([{ days_with_data: 280, first_day: '2026-01-01', last_day: '2026-12-02' }])
-      .mockResolvedValueOnce([
-        { to_name: 'VIP GREEN PORT', calls: 210, dwt: '4600000', missing_dwt: 1 },
-        { to_name: 'GREEN PORT', calls: 180, dwt: '3600000', missing_dwt: 0 },
-        { to_name: 'DINH VU', calls: 300, dwt: '5100000', missing_dwt: 0 },
-      ]);
     const admin = await getVgrAdminSummary();
     expect(admin.daysWithData).toBe(280);
     expect(admin.vgrCalls).toBe(210);
@@ -251,6 +258,12 @@ describe('VGR whole-region Hai Phong DB queries', () => {
       dwt: 4600000,
       missingDwt: 1,
     });
+
+    expect(capturedQueries).toHaveLength(6);
+    for (const q of capturedQueries) {
+      expect(q.sql).toContain('TD_ShowShipPlan_Vao');
+      expect(q.params).toContain('haiphong-maritime-authority');
+    }
   });
 });
 
@@ -325,6 +338,15 @@ describe('VGR report, shared DinhVuCorridorChart, and UI regression contracts', 
       expect(html).toContain(locale === 'vi' ? '12.000 TEU' : '12,000 TEU');
       expect(html).toContain(locale === 'vi' ? '1.153 tỷ' : '1,153B');
       expect(html).toContain(locale === 'vi' ? '1.021,6 tỷ' : '1,021.6B');
+      expect(html).toContain(
+        locale === 'vi' ? 'Thực hiện cả năm 2025' : 'Full year 2025 actual',
+      );
+      expect(html).toContain(
+        locale === 'vi' ? 'Kế hoạch ĐHĐCĐ năm 2026' : 'Full year 2026 AGM plan',
+      );
+      expect($('.vgr-financial-card').first().text()).toContain(
+        locale === 'vi' ? 'Doanh thu' : 'Revenue',
+      );
       expect(html).toContain(locale === 'vi' ? '54,35%' : '54.35%');
       expect(html).toContain(locale === 'vi' ? '21,74%' : '21.74%');
       expect(html).toContain(locale === 'vi' ? '13,7%' : '13.7%');
@@ -364,6 +386,34 @@ describe('VGR report, shared DinhVuCorridorChart, and UI regression contracts', 
       />,
     );
     expect(errHtml).toContain('Could not load today’s vessel list');
+
+    const loadErrHtml = renderToStaticMarkup(
+      <VgrReport
+        locale="vi"
+        today="2026-02-15"
+        year={2026}
+        currentYear={2026}
+        report={sampleReport}
+        corridorMonths={sampleCorridor}
+        historyMonths={[]}
+        metadata={{ lastDay: null, updatedAt: null }}
+        todayArrivals={{ available: false, observedAt: null, arrivals: [] }}
+        loadError
+      />,
+    );
+    const $err = load(loadErrHtml);
+    expect($err('.php-report-error[role="alert"]')).toHaveLength(1);
+
+    const corridorErrHtml = renderToStaticMarkup(
+      <DinhVuCorridorChart
+        locale="en"
+        year={2026}
+        months={sampleCorridor}
+        highlightPeer="VIP GREEN PORT"
+        loadError
+      />,
+    );
+    expect(load(corridorErrHtml)('[role="alert"]')).toHaveLength(1);
   });
 
   it('renders shared DinhVuCorridorChart highlighting VGR with VGR badge and dash on missing DWT', () => {
@@ -445,9 +495,15 @@ describe('VGR report, shared DinhVuCorridorChart, and UI regression contracts', 
 
     const vgrCss = readFileSync('src/components/ports/vgr-report.css', 'utf8');
     expect(vgrCss).toContain('.php-chart-detail');
+    expect(vgrCss).toContain('.vgr-financial-kind');
+    expect(vgrCss).toContain('.vgr-financial-period');
     expect(vgrCss).toMatch(/\.vgr-financials-section\s*\{[^}]*margin-bottom:/);
     expect(vgrCss).toMatch(/\.vgr-scope-section\s*\{[^}]*margin-bottom:/);
     expect(vgrCss).toMatch(/\.vgr-financials-section h3,\s*\.vgr-scope-section h3\s*\{/);
+
+    const vgrReportSrc = readFileSync('src/components/ports/vgr-report.tsx', 'utf8');
+    expect(vgrReportSrc).toContain('preload');
+    expect(vgrReportSrc).not.toMatch(/\bpriority\b/);
   });
 });
 

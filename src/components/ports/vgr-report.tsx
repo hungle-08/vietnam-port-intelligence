@@ -432,7 +432,7 @@ export function VgrReport({
                   : 'Aerial view of VIP Greenport (VGR), Hai Phong'
               }
               fill
-              priority
+              preload
               sizes="(min-width: 1200px) 1312px, 100vw"
               className="php-hero-banner-img"
             />

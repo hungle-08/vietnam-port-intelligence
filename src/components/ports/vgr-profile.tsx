@@ -140,15 +140,19 @@ export function VgrProfile({ locale }: { locale: Locale }) {
         <div className="vgr-financials-grid">
           {p.financials.map(item => (
             <div className="vgr-financial-card" key={item.period.en}>
-              <span className="dvp-output-kind" data-kind={item.kind}>
-                {item.kind === 'actual'
-                  ? vi
-                    ? 'Thực hiện'
-                    : 'Actual'
-                  : vi
-                    ? 'Kế hoạch ĐHĐCĐ'
-                    : 'AGM Plan'}
-              </span>
+              <div className="vgr-financial-head">
+                <span className="vgr-financial-period">{item.period[locale]}</span>
+                <span className="vgr-financial-kind" data-kind={item.kind}>
+                  {item.kind === 'actual'
+                    ? vi
+                      ? 'Thực hiện'
+                      : 'Actual'
+                    : vi
+                      ? 'Kế hoạch ĐHĐCĐ'
+                      : 'AGM Plan'}
+                </span>
+              </div>
+              <span className="vgr-financial-rev-label">{vi ? 'Doanh thu' : 'Revenue'}</span>
               <strong>{item.revenue[locale]}</strong>
               <span className="vgr-financial-pbt">{item.pbt[locale]}</span>
               <p>{item.note[locale]}</p>
