@@ -42,6 +42,10 @@ import { DinhVuCorridorChart } from '../src/components/ports/dinh-vu-corridor-ch
 import { VgrReport } from '../src/components/ports/vgr-report';
 import { VgrMonthlyChart } from '../src/components/ports/vgr-monthly-chart';
 import { VgrTodayArrivals } from '../src/components/ports/vgr-today-arrivals';
+import { PortDirectory } from '../src/components/home/port-directory';
+import { PortDetails } from '../src/components/home/port-details';
+import { VgrDataConfig } from '../src/components/admin/vgr-data-config';
+import type { PortRecord } from '../src/lib/ports/types';
 
 beforeEach(() => {
   sqlMock.fn.mockReset();
@@ -444,5 +448,107 @@ describe('VGR report, shared DinhVuCorridorChart, and UI regression contracts', 
     expect(vgrCss).toMatch(/\.vgr-financials-section\s*\{[^}]*margin-bottom:/);
     expect(vgrCss).toMatch(/\.vgr-scope-section\s*\{[^}]*margin-bottom:/);
     expect(vgrCss).toMatch(/\.vgr-financials-section h3,\s*\.vgr-scope-section h3\s*\{/);
+  });
+});
+
+describe('VGR Home directory, Map details, and Admin monitoring integration', () => {
+  const vgrPort: PortRecord = {
+    internalCode: 'VGR',
+    nameVi: 'Cảng Xanh VIP',
+    nameEn: 'VIP Greenport',
+    seaportName: 'Cảng biển Hải Phòng',
+    region: 'north',
+    sourceLocation: 'Hải Phòng',
+    address: 'Khu kinh tế Đình Vũ - Cát Hải, Đông Hải, Hải Phòng',
+    latitude: 20.84,
+    longitude: 106.79,
+    mapVisible: true,
+    coordinateAccuracy: 'approximate',
+    operationalStatus: 'active',
+    officialCodes: [],
+    sources: { directory: null, codes: null, coordinates: null, operation: null },
+    verifiedAt: null,
+    website: 'https://vipgreenport.com.vn/',
+    stockTicker: 'VGR',
+    entityType: 'port',
+    exchange: 'UPCOM',
+    sourceId: 'test',
+    appendix: 'I',
+    ordinal: 1,
+    sourcePages: [1],
+  };
+
+  it('renders VGR as a live link card in PortDirectory with vgrPulse and detail link in PortDetails', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      const html = renderToStaticMarkup(
+        <PortDirectory
+          ports={[vgrPort]}
+          locale={locale}
+          selectedId={null}
+          vgrPulse={{
+            todayCalls: 2,
+            todayDwt: 44766,
+            totalCalls: 315,
+            totalDwt: 6100000,
+            lastDay: '2026-12-02',
+          }}
+        />,
+      );
+      const $ = load(html);
+      expect($(`a.port-card.is-live[href="/${locale}/ports/VGR"]`)).toHaveLength(1);
+      expect(html).toContain('315');
+      expect(html).toContain(locale === 'vi' ? 'Cảng Xanh VIP' : 'VIP Greenport');
+      expect(html).toContain(locale === 'vi' ? 'bán đảo Đình Vũ' : 'Dinh Vu peninsula');
+    }
+
+    const detailHtml = renderToStaticMarkup(
+      <PortDetails port={vgrPort} locale="vi" onClose={() => {}} />,
+    );
+    const $d = load(detailHtml);
+    expect($d('a.port-report-link[href="/vi/ports/VGR"]')).toHaveLength(1);
+  });
+
+  it('renders VgrDataConfig with Hai Phong whole-region coverage, VGR totals, excluded GREEN PORT calls, 6 peers, and links', () => {
+    const html = renderToStaticMarkup(
+      <VgrDataConfig
+        config={{
+          enabled: true,
+          intervalDays: 1,
+          runHour: 0,
+          secondaryRunHour: 14,
+          sourceUrl: 'https://cangvuhaiphong.gov.vn/ke-hoach-tau/',
+          revision: 1,
+          nextRunAt: '2026-12-03T01:00:00.000Z',
+          updatedAt: '2026-12-02T01:00:00.000Z',
+        }}
+        lastRunAt="2026-12-02T07:00:00.000Z"
+        summary={{
+          daysWithData: 280,
+          firstDay: '2026-01-01',
+          lastDay: '2026-12-02',
+          vgrCalls: 290,
+          vgrDwt: 5300000,
+          vgrMissingDwt: 1,
+          greenPortExcludedCalls: 145,
+          peerBreakdown: [
+            { code: 'DINH VU', calls: 300, dwt: 5100000, missingDwt: 1 },
+            { code: 'TAN VU', calls: 450, dwt: 8200000, missingDwt: 0 },
+            { code: 'NAM DINH VU', calls: 380, dwt: 7600000, missingDwt: 0 },
+            { code: 'VIP GREEN PORT', calls: 290, dwt: 5300000, missingDwt: 1 },
+            { code: 'NAM HAI DINH VU', calls: 210, dwt: 3900000, missingDwt: 0 },
+            { code: 'PTSC DINH VU', calls: 150, dwt: 2400000, missingDwt: 0 },
+          ],
+        }}
+      />,
+    );
+    const $ = load(html);
+    expect($('a[href="/admin/php"]')).toHaveLength(1);
+    expect($('a[href="/vi/ports/VGR"]')).toHaveLength(1);
+    expect(html).toContain('280 ngày');
+    expect(html).toContain('290 lượt');
+    expect(html).toContain('145 lượt');
+    expect(html).toContain('GREEN PORT');
+    expect(html).toContain('VIP Greenport');
+    expect(html).toContain('PTSC Đình Vũ');
   });
 });

@@ -55,6 +55,13 @@ export const ADMIN_NAV_GROUPS=[
      icon:'ship' as const,
      soon:false,
     },
+    {
+     href:'/admin/vgr',
+     title:'Kế hoạch tàu & tổng DWT vào cảng (VGR)',
+     description:'VGR · Cảng Xanh VIP',
+     icon:'ship' as const,
+     soon:false,
+    },
    ],
   },
  {

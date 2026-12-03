@@ -33,7 +33,7 @@ const REGION_FALLBACK_PHOTO:Record<Region,string>={
  south:'/images/region-south.jpg',
 };
 
-const LIVE_PORT_ORDER=['PHP','CDN','GMD','SGP','DVP'] as const;
+const LIVE_PORT_ORDER=['PHP','CDN','GMD','SGP','DVP','VGR'] as const;
 
 export function PortDirectory({
  ports,
@@ -44,6 +44,7 @@ export function PortDirectory({
  gmdPulse,
  sgpPulse,
  dvpPulse,
+ vgrPulse,
 }:{
  ports:PortRecord[];
  locale:Locale;
@@ -53,6 +54,7 @@ export function PortDirectory({
  gmdPulse?:HomePhpPulse;
  sgpPulse?:HomePhpPulse;
  dvpPulse?:HomePhpPulse;
+ vgrPulse?:HomePhpPulse;
 }){
  const t=getMessages(locale),vi=locale==='vi';
  const reduced=useReducedMotion();
@@ -77,8 +79,9 @@ export function PortDirectory({
      const isGmd=ticker==='GMD';
      const isSgp=ticker==='SGP';
      const isDvp=ticker==='DVP';
-     const isLive=isPhp||isCdn||isGmd||isSgp||isDvp;
-     const pulse=isPhp?phpPulse:isCdn?cdnPulse:isGmd?gmdPulse:isSgp?sgpPulse:isDvp?dvpPulse:undefined;
+     const isVgr=ticker==='VGR';
+     const isLive=isPhp||isCdn||isGmd||isSgp||isDvp||isVgr;
+     const pulse=isPhp?phpPulse:isCdn?cdnPulse:isGmd?gmdPulse:isSgp?sgpPulse:isDvp?dvpPulse:isVgr?vgrPulse:undefined;
      const media=PORT_CARD_MEDIA[ticker]||PORT_CARD_MEDIA[port.internalCode]||{src:REGION_FALLBACK_PHOTO[port.region],kind:'photo' as const};
      const isLogo=media.kind==='logo';
      const regionLabel=port.entityType==='group'?(vi?'Hệ thống cảng':'Port network'):t[port.region];
@@ -171,6 +174,13 @@ export function PortDirectory({
           {vi
            ?'Theo dõi lượt tàu & sức chở DWT tại Cảng Đình Vũ cùng thị phần cụm container bán đảo Đình Vũ.'
            :'Planned inbound calls & DWT at Dinh Vu Port plus Dinh Vu peninsula container corridor share.'}
+         </p>
+        )}
+        {isVgr&&(
+         <p className="port-card-desc">
+          {vi
+           ?'Theo dõi lượt tàu & sức chở DWT tại Cảng Xanh VIP cùng thị phần cụm container bán đảo Đình Vũ.'
+           :'Planned inbound calls & DWT at VIP Greenport plus Dinh Vu peninsula container corridor share.'}
          </p>
         )}
 
