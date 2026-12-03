@@ -1,7 +1,16 @@
+import { readFileSync } from 'node:fs';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { load } from 'cheerio';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sqlMock = vi.hoisted(() => ({ fn: vi.fn() }));
 vi.mock('server-only', () => ({}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/vi/ports/PDN',
+  useParams: () => ({ locale: 'vi' }),
+}));
+vi.mock('../src/lib/auth/actions', () => ({ logout: async () => {} }));
 vi.mock('../src/lib/db', () => ({ getDb: () => sqlMock.fn }));
 
 import {
@@ -30,6 +39,10 @@ import {
   getPdnReportMetadata,
   getPdnTodayArrivals,
 } from '../src/lib/pdn/queries';
+import { PdnReport } from '../src/components/ports/pdn-report';
+import { PdnClusterChart } from '../src/components/ports/pdn-cluster-chart';
+import { PdnLongBinhTan } from '../src/components/ports/pdn-long-binh-tan';
+import { PdnTodayArrivals } from '../src/components/ports/pdn-today-arrivals';
 
 beforeEach(() => {
   sqlMock.fn.mockReset();
@@ -264,5 +277,165 @@ describe('PDN DB queries (Go Dau A & B isolation and deduplicated cargo joins)',
     expect(admin.totals.regionalArrivals).toBe(4200);
     expect(queries[1]).toContain("'PDN_GO_DAU_B'");
     expect(queries[1]).toContain("'PDN_GO_DAU_A'");
+  });
+});
+
+describe('PDN 4-tab report UI, Long Binh Tan 67% exclusion banner, and CSS/a11y contracts', () => {
+  const sampleDays: DailyMetric[] = [
+    { day: '2026-01-01', available: true, calls: 3, dwt: 60000, missingDwt: 0 },
+    { day: '2026-02-01', available: true, calls: 1, dwt: null, missingDwt: 1 },
+  ];
+  const sampleReport = aggregatePdnMonths(sampleDays, 2026, '2026-03-10');
+  const sampleCluster = aggregatePdnClusterMonths(
+    sampleDays,
+    [
+      { day: '2026-01-01', code: 'PDN_GO_DAU_B', calls: 2, dwt: 45000, missingDwt: 0 },
+      { day: '2026-01-01', code: 'PDN_GO_DAU_A', calls: 1, dwt: 15000, missingDwt: 0 },
+      { day: '2026-02-01', code: 'PDN_GO_DAU_B', calls: 1, dwt: null, missingDwt: 1 },
+    ],
+    [{ period: '2026-01', tonnes: 42500, goDauBTonnes: 31000, goDauATonnes: 11500 }],
+    2026,
+    '2026-03-10',
+  );
+  const sampleCargo = {
+    totalTonnes: 42500,
+    byGroup: { dry: 31000, liquid: 11500, general: 0 },
+    byZone: {
+      PDN_GO_DAU_B: { dry: 31000, liquid: 0, general: 0 },
+      PDN_GO_DAU_A: { dry: 0, liquid: 11500, general: 0 },
+    },
+    monthly: [{ period: '2026-01', tonnes: 42500, goDauBTonnes: 31000, goDauATonnes: 11500 }],
+  };
+
+  it('renders PdnReport in vi and en with 4 tabs, scope banner, financials, shareholders, arrivals, 12-month table, and error states', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      const html = renderToStaticMarkup(
+        <PdnReport
+          locale={locale}
+          today="2026-03-10"
+          year={2026}
+          currentYear={2026}
+          report={sampleReport}
+          clusterMonths={sampleCluster}
+          berthTotals={[
+            { terminalCode: 'PDN_GO_DAU_B', berthCode: 'B4', calls: 2, dwt: 45000 },
+            { terminalCode: 'PDN_GO_DAU_A', berthCode: 'A3', calls: 1, dwt: 15000 },
+          ]}
+          cargoSummary={sampleCargo}
+          metadata={{ lastDay: '2026-02-01', updatedAt: '2026-02-01T07:00:00.000Z' }}
+          todayArrivals={{
+            available: true,
+            observedAt: '2026-03-10T01:05:00.000Z',
+            arrivals: [
+              {
+                scheduleId: '216210',
+                plannedTime: '07:00',
+                vesselName: 'HẢI NAM 39',
+                terminalCode: 'PDN_GO_DAU_B',
+                berthCode: 'B4',
+                berthName: 'Bến cảng Gò Dầu B, Cầu cảng số 4',
+                viaShifting: false,
+                shipAgencyName: 'VOSCO',
+                dwt: 29794,
+                loa: 175.5,
+                flagCode: 'VN',
+              },
+            ],
+          }}
+        />,
+      );
+      const $ = load(html);
+      expect(html).toContain('PDN');
+      expect(html).toContain('HOSE');
+      expect($('[role="tab"]')).toHaveLength(4);
+      expect($('[role="tab"]').map((_, el) => $(el).text().trim()).get()).toEqual(
+        locale === 'vi'
+          ? ['Cụm Gò Dầu (A & B)', 'Gò Dầu B', 'Gò Dầu A', 'Long Bình Tân']
+          : ['Go Dau Cluster (A & B)', 'Go Dau B', 'Go Dau A', 'Long Binh Tan'],
+      );
+      expect(html).toContain('67%');
+      expect(html).toContain('HẢI NAM 39');
+      expect(html).toContain(locale === 'vi' ? '1.616 tỷ' : '1,616B');
+      expect(html).toContain(locale === 'vi' ? '51%' : '51%');
+      expect(html).toContain(locale === 'vi' ? '20,25%' : '20.25%');
+      expect($('.php-monthly-table tbody tr')).toHaveLength(12);
+      expect($('.php-monthly-table tfoot tr')).toHaveLength(1);
+    }
+
+    const loadErrHtml = renderToStaticMarkup(
+      <PdnReport
+        locale="vi"
+        today="2026-03-10"
+        year={2026}
+        currentYear={2026}
+        report={sampleReport}
+        clusterMonths={sampleCluster}
+        berthTotals={[]}
+        cargoSummary={sampleCargo}
+        metadata={{ lastDay: null, updatedAt: null }}
+        todayArrivals={{ available: false, observedAt: null, arrivals: [] }}
+        loadError
+      />,
+    );
+    expect(load(loadErrHtml)('.php-report-error[role="alert"]').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders PdnLongBinhTan with the explicit 67% domestic container barge exclusion banner, basic info, and NO vessel chart', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      const html = renderToStaticMarkup(<PdnLongBinhTan locale={locale} />);
+      const $ = load(html);
+      expect($('.pdn-lbt-banner[role="note"]')).toHaveLength(1);
+      expect($('.pdn-lbt-banner').text()).toContain('67%');
+      expect(html).toContain(locale === 'vi' ? 'sà lan container nội địa' : 'domestic inland barges');
+      expect(html).toContain('5.000 DWT'.replace('.', locale === 'vi' ? '.' : ','));
+      expect(html).toContain('SOWATCO');
+      // Must NOT render any vessel/DWT chart on Long Binh Tan tab
+      expect($('svg.php-chart-svg')).toHaveLength(0);
+      expect($('.php-monthly-table')).toHaveLength(0);
+    }
+  });
+
+  it('satisfies PdnClusterChart keyboard/null-DWT, PdnTodayArrivals footer, preload image, and CSS contracts', () => {
+    const stackedHtml = renderToStaticMarkup(
+      <PdnClusterChart locale="vi" year={2026} months={sampleCluster} />,
+    );
+    const $s = load(stackedHtml);
+    expect($s('g.php-chart-month[tabindex="0"][role="button"]')).toHaveLength(2);
+    expect($s('g.php-chart-month').eq(1).find('text.php-chart-axis').first().text().trim()).toBe(
+      '—',
+    );
+
+    const focusHtml = renderToStaticMarkup(
+      <PdnClusterChart locale="en" year={2026} months={sampleCluster} focusZone="PDN_GO_DAU_B" />,
+    );
+    expect(load(focusHtml)('g.php-chart-month[tabindex="0"][role="button"]')).toHaveLength(2);
+
+    const liveArr = renderToStaticMarkup(
+      <PdnTodayArrivals
+        locale="vi"
+        day="2026-03-10"
+        data={{ available: true, observedAt: '2026-03-10T01:05:00.000Z', arrivals: [] }}
+      />,
+    );
+    expect(load(liveArr)('.php-today-arrivals-footer')).toHaveLength(1);
+    expect(load(liveArr)('.php-today-arrivals-updated')).toHaveLength(1);
+
+    const errArr = renderToStaticMarkup(
+      <PdnTodayArrivals
+        locale="vi"
+        day="2026-03-10"
+        data={{ available: true, observedAt: '2026-03-10T01:05:00.000Z', arrivals: [] }}
+        loadError
+      />,
+    );
+    expect(load(errArr)('.php-today-arrivals-updated')).toHaveLength(0);
+
+    const reportSrc = readFileSync('src/components/ports/pdn-report.tsx', 'utf8');
+    expect(reportSrc).toContain('preload');
+    expect(reportSrc).not.toMatch(/\bpriority\b/);
+
+    const pdnCss = readFileSync('src/components/ports/pdn-report.css', 'utf8');
+    expect(pdnCss).toContain('.php-chart-detail');
+    expect(pdnCss).toContain('.pdn-lbt-banner');
   });
 });
