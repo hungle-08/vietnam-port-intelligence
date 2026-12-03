@@ -152,7 +152,7 @@ export async function runDongNaiDaily(options?: {
 
     const collection = await collectDongNaiVmaRange(fromDate, toDate, {
       pageSize: 100,
-      maxPages: 12,
+      maxPages: 20,
       enrichConcurrency: 5,
       baseUrl,
       knownShips,

@@ -82,29 +82,20 @@ export function bucketCargoGroup(
   cargoTypeName: string | null | undefined,
   cargoCodeName?: string | null,
 ): PdnCargoGroup {
-  const combined = stripAccents(`${cargoTypeName ?? ''} ${cargoCodeName ?? ''}`);
+  const typeNorm = stripAccents(cargoTypeName ?? '');
+  if (typeNorm.includes('HANG LONG') || /\bLIQ/.test(typeNorm)) return 'liquid';
+  if (typeNorm.includes('HANG KHO') || typeNorm.includes('HANG ROI') || /\bDRY/.test(typeNorm)) {
+    return 'dry';
+  }
+
+  const codeNorm = stripAccents(cargoCodeName ?? '');
   if (
-    combined.includes('HANG LONG') ||
-    combined.includes('LIQ') ||
-    combined.includes('LPG') ||
-    combined.includes('XANG') ||
-    combined.includes('DAU') ||
-    combined.includes('HOA CHAT') ||
-    combined.includes('GAS')
+    /\b(LPG|LIQ|XANG|HOA CHAT|GAS|NHIEN LIEU|DAU THO|DAU DO|DAU FO|DAU MO)\b/.test(codeNorm)
   ) {
     return 'liquid';
   }
   if (
-    combined.includes('HANG KHO') ||
-    combined.includes('HANG ROI') ||
-    combined.includes('DRY') ||
-    combined.includes('THAN') ||
-    combined.includes('XI SAT') ||
-    combined.includes('XI MANG') ||
-    combined.includes('ALUMIN') ||
-    combined.includes('CAT') ||
-    combined.includes('CLINKER') ||
-    combined.includes('QUANG')
+    /\b(THAN|XI SAT|XI MANG|ALUMIN|CAT|CLINKER|QUANG|DAU NANH|BOT DA)\b/.test(codeNorm)
   ) {
     return 'dry';
   }

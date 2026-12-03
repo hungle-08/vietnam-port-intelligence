@@ -200,6 +200,59 @@ describe('Dong Nai VMA parsing, outlier filtering, shifting attribution, and car
       berthCode: 'B1',
       viaShifting: false,
     });
+
+    // Chronological multi-shifting ordering & per-field spec backfill
+    const multiAnchorage = parseDongNaiArrival(
+      {
+        vmaItineraryScheduleId: 1003,
+        itineraryNo: 'DNI.DEC2600003',
+        timeOfArrival: '01/12/2026 06:00',
+        nameOfShip: 'MULTI SHIFT',
+        portHarbourCode: 'K0001',
+        portWharfCode: 'K0001',
+        anchoringPortWharfName: 'KHU NEO VŨNG TÀU',
+      },
+      '2026-12-17',
+    )!;
+    const laterShift = parseDongNaiShifting(
+      {
+        vmaScheduleShiftingId: 5011,
+        itineraryNo: 'DNI.DEC2600003',
+        shiftingDate: '02/12/2026 14:00',
+        nameOfShip: 'MULTI SHIFT',
+        anchoringPortHarbourCode: 'BC187',
+        shiftingPortHarbourCode: 'BC186',
+        shiftingPortWharfCode: '55120',
+        dwt: 22000,
+      },
+      '2026-12-17',
+    )!;
+    const earlierShift = parseDongNaiShifting(
+      {
+        vmaScheduleShiftingId: 5010,
+        itineraryNo: 'DNI.DEC2600003',
+        shiftingDate: '02/12/2026 05:00',
+        nameOfShip: 'MULTI SHIFT',
+        anchoringPortHarbourCode: 'K0001',
+        shiftingPortHarbourCode: 'BC187',
+        shiftingPortWharfCode: '55122',
+        imoNumber: '9888777',
+        loa: 165,
+      },
+      '2026-12-17',
+    )!;
+    const multiResolved = resolveEffectiveDongNaiAttribution(
+      [multiAnchorage],
+      [laterShift, earlierShift],
+    );
+    expect(multiResolved[0]).toMatchObject({
+      terminalCode: 'PDN_GO_DAU_B',
+      berthCode: 'B1',
+      viaShifting: true,
+      imoNumber: '9888777',
+      dwt: 22000,
+      loa: 165,
+    });
   });
 
   it('leaves blank-harbour cargo summary rows unclassified while classifying explicit BC186/BC187 cargo rows', () => {

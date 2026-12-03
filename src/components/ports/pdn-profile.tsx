@@ -1,6 +1,13 @@
-import { ArrowUpRight, Info, MapPin, ShieldCheck, Users } from 'lucide-react';
+import { ArrowUpRight, Info, MapPin, ShieldCheck } from 'lucide-react';
 import type { Locale } from '@/lib/i18n';
 import { PDN_PORT_PROFILE } from '@/lib/pdn/profile';
+
+const OWNER_COLORS = [
+  'var(--port-chua-ve)',
+  'var(--port-dinh-vu)',
+  'var(--port-tan-vu)',
+  'var(--port-htit)',
+];
 
 export function PdnProfile({ locale }: { locale: Locale }) {
   const vi = locale === 'vi';
@@ -88,9 +95,7 @@ export function PdnProfile({ locale }: { locale: Locale }) {
             <div className="pdn-financial-card" key={item.period.en}>
               <div className="pdn-financial-head">
                 <span className="pdn-financial-period">{item.period[locale]}</span>
-                <span className="pdn-financial-kind">
-                  {vi ? 'Thực hiện' : 'Actual'}
-                </span>
+                <span className="pdn-financial-kind">{vi ? 'Thực hiện' : 'Actual'}</span>
               </div>
               <span className="pdn-financial-rev-label">
                 {vi ? 'Doanh thu / Biên' : 'Revenue / Margin'}
@@ -107,8 +112,8 @@ export function PdnProfile({ locale }: { locale: Locale }) {
         </p>
       </section>
 
-      {/* 3. Major Shareholders */}
-      <section className="terminal-ownership-section" aria-labelledby="pdn-owners-title">
+      {/* 3. Major Shareholders (uses shared terminal-ownership / terminal-owner-track primitives) */}
+      <section className="terminal-ownership" aria-labelledby="pdn-owners-title">
         <div className="terminal-ownership-heading">
           <div>
             <p className="eyebrow">{vi ? 'CƠ CẤU CỔ ĐÔNG' : 'OWNERSHIP STRUCTURE'}</p>
@@ -116,28 +121,31 @@ export function PdnProfile({ locale }: { locale: Locale }) {
               {vi ? 'Cổ đông lớn của CTCP Cảng Đồng Nai (PDN)' : 'Major Shareholders of PDN'}
             </h3>
           </div>
-          <span className="terminal-ownership-total">
-            <Users size={14} />
-            {vi ? 'Sonadezi chi phối 51%' : 'Sonadezi 51% controlling stake'}
-          </span>
+          <span>{vi ? 'Sonadezi chi phối 51%' : 'Sonadezi 51% controlling stake'}</span>
         </div>
 
-        <ul className="terminal-owner-list pdn-owner-list">
-          {p.shareholders.map(owner => (
-            <li className="terminal-owner-item" key={owner.name.en}>
-              <div className="terminal-owner-row">
-                <div>
-                  <strong>{owner.name[locale]}</strong>
-                  <span className="pdn-owner-role">{owner.role[locale]}</span>
-                </div>
-                <span className="terminal-owner-pct">{fmtPct(owner.percent)}</span>
+        <div className="terminal-owner-list pdn-owner-list">
+          {p.shareholders.map((owner, idx) => (
+            <div className="terminal-owner" key={owner.name.en}>
+              <div>
+                <i style={{ background: OWNER_COLORS[idx] ?? OWNER_COLORS[3] }} />
+                <span>
+                  {owner.name[locale]}{' '}
+                  <small className="pdn-owner-role">· {owner.role[locale]}</small>
+                </span>
+                <strong>{fmtPct(owner.percent)}</strong>
               </div>
-              <div className="terminal-owner-bar" aria-hidden="true">
-                <div style={{ width: `${Math.min(100, owner.percent)}%` }} />
-              </div>
-            </li>
+              <span className="terminal-owner-track" aria-hidden="true">
+                <span
+                  style={{
+                    width: `${Math.min(100, owner.percent)}%`,
+                    background: OWNER_COLORS[idx] ?? OWNER_COLORS[3],
+                  }}
+                />
+              </span>
+            </div>
           ))}
-        </ul>
+        </div>
 
         <p className="terminal-ownership-note">
           <ShieldCheck size={14} />

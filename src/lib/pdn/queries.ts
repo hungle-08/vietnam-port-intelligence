@@ -324,10 +324,18 @@ export async function getPdnTodayArrivals(day: string): Promise<PdnTodayArrivals
             AND ${validDay}::date BETWEEN from_date AND to_date
         )
       ) AS has_day,
-      (
-        SELECT MAX(finished_at)
-        FROM dongnai_vma_sync_runs
-        WHERE status = 'success'
+      COALESCE(
+        (
+          SELECT MAX(finished_at)
+          FROM dongnai_vma_sync_runs
+          WHERE status = 'success'
+            AND ${validDay}::date BETWEEN from_date AND to_date
+        ),
+        (
+          SELECT MAX(updated_at)
+          FROM dongnai_vma_arrivals
+          WHERE plan_date = ${validDay}::date
+        )
       ) AS observed_at
   `) as Array<{ has_day: boolean; observed_at: Date | string | null }>;
 

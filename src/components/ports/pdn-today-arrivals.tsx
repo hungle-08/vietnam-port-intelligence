@@ -1,4 +1,4 @@
-import { AlertTriangle, Anchor, Clock3, Ship } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Clock3, Ship } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/table';
 import type { Locale } from '@/lib/i18n';
 import { pdnMessages } from '@/lib/pdn/messages';
+import { PDN_PUBLIC_SOURCE } from '@/lib/pdn/presentation';
 import type { PdnTodayArrivalsResult } from '@/lib/pdn/queries';
 
 export function PdnTodayArrivals({
@@ -24,10 +25,19 @@ export function PdnTodayArrivals({
 }) {
   const vi = locale === 'vi';
   const t = pdnMessages(locale);
+
   const fmt = (n: number | null) =>
     n === null
       ? '—'
       : new Intl.NumberFormat(vi ? 'vi-VN' : 'en-US', { maximumFractionDigits: 2 }).format(n);
+
+  const formatDate = (value: string) =>
+    new Intl.DateTimeFormat(vi ? 'vi-VN' : 'en-GB', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      timeZone: 'Asia/Ho_Chi_Minh',
+    }).format(new Date(`${value}T12:00:00+07:00`));
 
   const fmtUpdated = (iso: string) => {
     const parts = new Intl.DateTimeFormat('en-GB', {
@@ -47,45 +57,52 @@ export function PdnTodayArrivals({
 
   return (
     <section className="php-today-arrivals" aria-labelledby="pdn-today-title">
-      <div className="php-today-arrivals-head">
-        <div>
-          <p className="eyebrow">
-            {vi ? 'KẾ HOẠCH TÀU HÔM NAY · GÒ DẦU A & B' : 'TODAY’S ARRIVALS · GO DAU A & B'}
-          </p>
-          <h2 id="pdn-today-title">{t.todayTitle}</h2>
+      <div className="php-today-arrivals-heading">
+        <div className="php-today-arrivals-title-row">
+          <span className="php-today-arrivals-icon">
+            <Ship size={17} />
+          </span>
+          <div>
+            <p className="eyebrow">
+              {vi ? 'THEO DÕI TRONG NGÀY · GÒ DẦU A & B' : 'DAILY TRACKING · GO DAU A & B'}
+            </p>
+            <h2 id="pdn-today-title">{t.todayTitle}</h2>
+          </div>
         </div>
         <div className="php-today-arrivals-meta">
-          <span className="php-today-arrivals-day">
-            <Clock3 size={13} />
-            {day.split('-').reverse().join('/')}
+          <span className="php-today-arrivals-date">
+            <CalendarDays size={14} />
+            {formatDate(day)}
           </span>
           {!loadError && data.available && (
             <span className="php-today-arrivals-count">
-              <Ship size={13} />
-              <strong>{data.arrivals.length}</strong> {vi ? 'tàu' : 'vessels'} · {fmt(totalDwt)} DWT
+              {data.arrivals.length} {vi ? 'tàu' : 'vessels'} · {fmt(totalDwt)} DWT
             </span>
           )}
         </div>
       </div>
 
+      <p className="php-today-arrivals-intro">
+        {vi
+          ? 'Kế hoạch tàu biển & tàu pha sông biển (VR-SB) cập Cụm Gò Dầu B (BC187) và Gò Dầu A (BC186) trong ngày từ Cảng vụ Hàng hải Đồng Nai.'
+          : 'Planned ocean & VR-SB vessel arrivals at Go Dau B (BC187) and Go Dau A (BC186) from the Dong Nai Maritime Authority.'}
+      </p>
+
       {loadError ? (
-        <div className="php-today-arrivals-empty" role="alert">
-          <AlertTriangle size={16} />
-          <span>{t.todayError}</span>
+        <div className="php-today-arrivals-state" role="alert">
+          {t.todayError}
         </div>
       ) : !data.available ? (
-        <div className="php-today-arrivals-empty">
-          <Anchor size={16} />
-          <span>{t.todayUnavailable}</span>
+        <div className="php-today-arrivals-state" role="status">
+          {t.todayUnavailable}
         </div>
       ) : data.arrivals.length === 0 ? (
-        <div className="php-today-arrivals-empty">
-          <Anchor size={16} />
-          <span>{t.todayEmpty}</span>
+        <div className="php-today-arrivals-state" role="status">
+          {t.todayEmpty}
         </div>
       ) : (
-        <div className="php-today-arrivals-table-wrap">
-          <Table className="php-today-arrivals-table">
+        <div className="php-today-arrivals-table">
+          <Table aria-label={t.todayTitle}>
             <TableHeader>
               <TableRow>
                 <TableHead>{vi ? 'Giờ' : 'Time'}</TableHead>
@@ -128,13 +145,13 @@ export function PdnTodayArrivals({
       )}
 
       <div className="php-today-arrivals-footer">
-        <span>
-          {vi
-            ? 'Nguồn: Cảng vụ Hàng hải Đồng Nai (VMA) — chỉ gồm tàu biển & VR-SB cập Gò Dầu A (BC186) & Gò Dầu B (BC187).'
-            : 'Source: Dong Nai Maritime Authority (VMA) — ocean & VR-SB calls at Go Dau A (BC186) & Go Dau B (BC187) only.'}
-        </span>
+        <a href={PDN_PUBLIC_SOURCE} target="_blank" rel="noreferrer">
+          {vi ? 'Cảng vụ Hàng hải Đồng Nai (VMA)' : 'Dong Nai Maritime Authority (VMA)'}
+          <ArrowUpRight size={13} />
+        </a>
         {data.available && data.observedAt && !loadError && (
           <span className="php-today-arrivals-updated">
+            <Clock3 size={12} />
             {vi ? 'Cập nhật:' : 'Updated:'}{' '}
             <time dateTime={data.observedAt}>{fmtUpdated(data.observedAt)}</time>
           </span>

@@ -83,7 +83,6 @@ async function fetchJsonWithRetry(
       });
       stats.latenciesMs.push(Date.now() - t0);
       if (!res.ok) {
-        stats.httpErrors++;
         throw new Error(`HTTP ${res.status} for ${url}`);
       }
       const text = await res.text();

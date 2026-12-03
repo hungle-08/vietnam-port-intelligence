@@ -248,20 +248,27 @@ export function resolveEffectiveDongNaiAttribution(
   }
 
   return arrivals.map(arrival => {
-    const related = arrival.itineraryNo ? shiftsByItinerary.get(arrival.itineraryNo) : undefined;
-    if (!related?.length) return arrival;
+    const rawRelated = arrival.itineraryNo ? shiftsByItinerary.get(arrival.itineraryNo) : undefined;
+    if (!rawRelated?.length) return arrival;
 
-    // Backfill missing vessel specs from shifting orders if available
-    const specShift = related.find(
-      s => s.enrichment.dwt !== null || s.enrichment.gt !== null || s.enrichment.loa !== null,
-    );
+    // Sort chronologically by earliest shiftingAt (tie-break shiftingId) for deterministic attribution
+    const related = [...rawRelated].sort((a, b) => {
+      const cmp = (a.shiftingAt ?? '9999').localeCompare(b.shiftingAt ?? '9999');
+      return cmp !== 0 ? cmp : a.shiftingId - b.shiftingId;
+    });
+
+    // Backfill each vessel spec field independently across shifting orders
     const enriched: ParsedDongNaiArrival = {
       ...arrival,
-      imoNumber: arrival.imoNumber ?? specShift?.enrichment.imoNumber ?? null,
-      shipAgencyName: arrival.shipAgencyName ?? specShift?.enrichment.shipAgencyName ?? null,
-      dwt: arrival.dwt ?? specShift?.enrichment.dwt ?? null,
-      gt: arrival.gt ?? specShift?.enrichment.gt ?? null,
-      loa: arrival.loa ?? specShift?.enrichment.loa ?? null,
+      imoNumber:
+        arrival.imoNumber ?? related.find(s => s.enrichment.imoNumber !== null)?.enrichment.imoNumber ?? null,
+      shipAgencyName:
+        arrival.shipAgencyName ??
+        related.find(s => s.enrichment.shipAgencyName !== null)?.enrichment.shipAgencyName ??
+        null,
+      dwt: arrival.dwt ?? related.find(s => s.enrichment.dwt !== null)?.enrichment.dwt ?? null,
+      gt: arrival.gt ?? related.find(s => s.enrichment.gt !== null)?.enrichment.gt ?? null,
+      loa: arrival.loa ?? related.find(s => s.enrichment.loa !== null)?.enrichment.loa ?? null,
     };
 
     if (enriched.terminalCode !== null) return enriched;

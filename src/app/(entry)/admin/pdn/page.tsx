@@ -26,7 +26,14 @@ function PanelFallback() {
 async function PdnAdminContent() {
   await requireAdmin();
   const [job, summary] = await Promise.all([getDongNaiJob(), getPdnAdminSummary()]);
-  return <PdnDataConfig config={job.config} lastRunAt={job.lastRunAt} summary={summary} />;
+  return (
+    <PdnDataConfig
+      key={`pdn-${job.config.revision}`}
+      config={job.config}
+      lastRunAt={job.lastRunAt}
+      summary={summary}
+    />
+  );
 }
 
 export default function AdminPdnPage() {

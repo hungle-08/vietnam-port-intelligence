@@ -67,6 +67,7 @@ describe('PDN domain presentation, cargo helpers, and corporate profile', () => 
     expect(normalizeCargoTonnes(null, 'TNE')).toBeNull();
 
     expect(bucketCargoGroup('HÀNG KHÔ', 'XỈ SẮT')).toBe('dry');
+    expect(bucketCargoGroup('HÀNG KHÔ', 'BÃ ĐẬU NÀNH')).toBe('dry');
     expect(bucketCargoGroup('HÀNG LỎNG', 'LPG (KHÍ HÓA LỎNG)')).toBe('liquid');
     expect(bucketCargoGroup('HÀNG BAO KIỆN', 'THÉP CUỘN')).toBe('general');
   });
@@ -279,6 +280,8 @@ describe('PDN DB queries (Go Dau A & B isolation and deduplicated cargo joins)',
     expect(admin.totals.longBinhTanCalls).toBe(72);
     expect(admin.totals.phuocAnCalls).toBe(1180);
     expect(admin.totals.regionalArrivals).toBe(4200);
+    expect(queries[0]).toContain('BETWEEN from_date AND to_date');
+    expect(queries[0]).toMatch(/observed_at[\s\S]*BETWEEN from_date AND to_date|BETWEEN from_date AND to_date[\s\S]*observed_at/);
     expect(queries[1]).toContain("'PDN_GO_DAU_B'");
     expect(queries[1]).toContain("'PDN_GO_DAU_A'");
   });
@@ -435,12 +438,32 @@ describe('PDN 4-tab report UI, Long Binh Tan 67% exclusion banner, and CSS/a11y 
     expect(load(errArr)('.php-today-arrivals-updated')).toHaveLength(0);
 
     const reportSrc = readFileSync('src/components/ports/pdn-report.tsx', 'utf8');
+    expect(reportSrc).toContain("import './terminal-detail.css'");
     expect(reportSrc).toContain('preload');
     expect(reportSrc).not.toMatch(/\bpriority\b/);
+    expect(reportSrc).toContain('php-report-summary-4');
+    expect(reportSrc).toContain('home-desktop-nav');
+    expect(reportSrc).toContain('key={year}');
+
+    const chartSrc = readFileSync('src/components/ports/pdn-cluster-chart.tsx', 'utf8');
+    expect(chartSrc).toContain("import './php-contribution-chart.css'");
+    expect(chartSrc).toContain('php-contribution');
+    expect(chartSrc).toContain('php-chart-switch');
+    expect(chartSrc).toContain('clipPath');
+    expect(chartSrc).toContain('aria-live="polite"');
+
+    const profileSrc = readFileSync('src/components/ports/pdn-profile.tsx', 'utf8');
+    expect(profileSrc).toContain('terminal-ownership');
+    expect(profileSrc).toContain('terminal-owner-track');
+
+    const arrivalsSrc = readFileSync('src/components/ports/pdn-today-arrivals.tsx', 'utf8');
+    expect(arrivalsSrc).toContain('php-today-arrivals-heading');
+    expect(arrivalsSrc).toContain('php-today-arrivals-state');
 
     const pdnCss = readFileSync('src/components/ports/pdn-report.css', 'utf8');
     expect(pdnCss).toContain('.php-chart-detail');
     expect(pdnCss).toContain('.pdn-lbt-banner');
+    expect(pdnCss).toContain('.php-today-shift-pill');
   });
 });
 

@@ -71,6 +71,7 @@ async function PdnReportContent({
   let metadata: PdnReportMetadata = { lastDay: null, updatedAt: null };
   let todayArrivals: PdnTodayArrivalsResult = { available: false, observedAt: null, arrivals: [] };
   let loadError = false;
+  let cargoLoadError = false;
   let todayLoadError = false;
 
   const [dailyRes, cargoRes, metaRes, todayRes] = await Promise.allSettled([
@@ -90,6 +91,8 @@ async function PdnReportContent({
 
   if (cargoRes.status === 'fulfilled') {
     cargoSummary = cargoRes.value;
+  } else {
+    cargoLoadError = true;
   }
 
   if (metaRes.status === 'fulfilled') {
@@ -124,6 +127,7 @@ async function PdnReportContent({
       metadata={metadata}
       user={user}
       loadError={loadError}
+      cargoLoadError={cargoLoadError}
       todayArrivals={todayArrivals}
       todayLoadError={todayLoadError}
     />

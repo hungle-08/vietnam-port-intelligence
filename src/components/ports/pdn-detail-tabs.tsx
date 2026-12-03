@@ -42,6 +42,9 @@ export function PdnDetailTabs({
             </Tabs.Tab>
           ))}
         </Tabs.List>
+        <p className="php-system-tab-hint">
+          {vi ? 'Vuốt ngang để chọn phân khu →' : 'Swipe to switch sections →'}
+        </p>
       </div>
       <Tabs.Panel value="godau" className="php-system-panel">
         {overviewContent}

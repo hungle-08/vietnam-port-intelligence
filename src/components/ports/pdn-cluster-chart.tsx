@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import './php-contribution-chart.css';
 import type { Locale } from '@/lib/i18n';
 import type { PdnClusterMonth } from '@/lib/pdn/monthly';
 import {
@@ -24,6 +25,7 @@ export function PdnClusterChart({
   loadError?: boolean;
 }) {
   const vi = locale === 'vi';
+  const id = useId();
   const [metric, setMetric] = useState<'dwt' | 'calls'>('dwt');
   const [activeMonth, setActiveMonth] = useState<number | null>(null);
 
@@ -37,6 +39,8 @@ export function PdnClusterChart({
       notation: 'compact',
       maximumFractionDigits: 1,
     }).format(n);
+
+  const axisFmt = new Intl.NumberFormat(vi ? 'vi-VN' : 'en-US', { maximumFractionDigits: 2 });
 
   const getValues = (m: PdnClusterMonth) => {
     if (focusZone === 'PDN_GO_DAU_B') {
@@ -61,24 +65,27 @@ export function PdnClusterChart({
     };
   };
 
-  const maxVal = Math.max(
+  const maxRaw = Math.max(
     1,
     ...months.map(m => {
       const v = getValues(m).total;
       return v !== null && v > 0 ? v : 0;
     }),
   );
+  const step = 10 ** Math.floor(Math.log10(maxRaw));
+  const top =
+    metric === 'calls'
+      ? Math.max(4, Math.ceil(maxRaw / Math.max(1, step / 10) / 4) * 4 * Math.max(1, step / 10))
+      : Math.ceil(maxRaw / step) * step;
+  const millions = metric === 'dwt' && top >= 1_000_000;
 
-  const width = 760;
-  const height = 250;
-  const padLeft = 18;
-  const padRight = 18;
-  const padTop = 32;
-  const padBottom = 34;
-  const plotW = width - padLeft - padRight;
-  const plotH = height - padTop - padBottom;
-  const colW = plotW / 12;
-  const barW = Math.min(34, colW * 0.56);
+  const left = 76;
+  const base = 296;
+  const plotH = 232;
+  const colW = 74;
+  const barW = 42;
+  const width = left + colW * 12 + 16;
+  const height = 342;
 
   const selected =
     months.find(m => m.month === activeMonth) ??
@@ -99,51 +106,60 @@ export function PdnClusterChart({
           : `Monthly Go Dau B & Go Dau A stacked volume (${year})`;
 
   return (
-    <section className="php-chart-card" aria-label={heading}>
-      <div className="php-chart-head">
+    <section className="php-contribution" aria-labelledby={`${id}-title`}>
+      <div className="php-contribution-heading">
         <div>
-          <p className="eyebrow">
+          <h3 id={`${id}-title`}>{heading}</h3>
+          <p>
             {focusZone === 'PDN_GO_DAU_B'
-              ? 'BC187 · GÒ DẦU B'
+              ? 'BC187 · Gò Dầu B · Sông Thị Vải'
               : focusZone === 'PDN_GO_DAU_A'
-                ? 'BC186 · GÒ DẦU A'
+                ? 'BC186 · Gò Dầu A · Sông Thị Vải'
                 : vi
-                  ? 'CỤM NƯỚC SÂU GÒ DẦU (SÔNG THỊ VẢI)'
-                  : 'GO DAU DEEP-WATER CLUSTER (THI VAI RIVER)'}
+                  ? 'Cụm nước sâu Gò Dầu (BC187 + BC186 · Sông Thị Vải)'
+                  : 'Go Dau deep-water cluster (BC187 + BC186 · Thi Vai River)'}{' '}
+            · {year}
           </p>
-          <h2>{heading}</h2>
         </div>
-        <div className="php-chart-controls">
-          <div className="php-chart-toggle" role="group" aria-label={vi ? 'Chỉ số' : 'Metric'}>
-            <button
-              type="button"
-              aria-pressed={metric === 'dwt'}
-              onClick={() => setMetric('dwt')}
-            >
-              DWT
-            </button>
-            <button
-              type="button"
-              aria-pressed={metric === 'calls'}
-              onClick={() => setMetric('calls')}
-            >
-              {vi ? 'Lượt tàu' : 'Calls'}
-            </button>
-          </div>
+        <div
+          className="php-chart-switch"
+          role="group"
+          aria-label={vi ? 'Chỉ số biểu đồ' : 'Chart metric'}
+        >
+          <button
+            type="button"
+            aria-pressed={metric === 'dwt'}
+            onClick={() => {
+              setMetric('dwt');
+              setActiveMonth(null);
+            }}
+          >
+            DWT
+          </button>
+          <button
+            type="button"
+            aria-pressed={metric === 'calls'}
+            onClick={() => {
+              setMetric('calls');
+              setActiveMonth(null);
+            }}
+          >
+            {vi ? 'Lượt tàu' : 'Calls'}
+          </button>
         </div>
       </div>
 
       {!focusZone && (
-        <div className="pdn-chart-legend">
-          <span>
-            <i style={{ background: PDN_PRIMARY_COLOR }} />
-            {vi ? 'Gò Dầu B (BC187)' : 'Go Dau B (BC187)'}
-          </span>
-          <span>
-            <i style={{ background: PDN_SECONDARY_COLOR }} />
-            {vi ? 'Gò Dầu A (BC186)' : 'Go Dau A (BC186)'}
-          </span>
-        </div>
+        <ul className="php-chart-legend" aria-label={vi ? 'Chú thích khu bến' : 'Zone legend'}>
+          <li>
+            <span className="php-chart-swatch" style={{ background: PDN_PRIMARY_COLOR }} />
+            <strong>{vi ? 'Gò Dầu B (BC187)' : 'Go Dau B (BC187)'}</strong>
+          </li>
+          <li>
+            <span className="php-chart-swatch" style={{ background: PDN_SECONDARY_COLOR }} />
+            <strong>{vi ? 'Gò Dầu A (BC186)' : 'Go Dau A (BC186)'}</strong>
+          </li>
+        </ul>
       )}
 
       {loadError ? (
@@ -156,42 +172,55 @@ export function PdnClusterChart({
           </span>
         </div>
       ) : (
-        <>
-          <div className="php-chart-svg-wrap">
+        <div className="php-chart-area">
+          <div className="php-chart-scroll">
             <svg
-              className="php-chart-svg"
+              className="php-stacked-chart"
               viewBox={`0 0 ${width} ${height}`}
               role="img"
               aria-label={heading}
             >
-              {[0.25, 0.5, 0.75, 1].map(ratio => {
-                const y = padTop + plotH * (1 - ratio);
+              <text x={left - 12} y={36} textAnchor="end" className="php-chart-axis">
+                {metric === 'dwt'
+                  ? millions
+                    ? vi
+                      ? 'Triệu DWT'
+                      : 'M DWT'
+                    : 'DWT'
+                  : vi
+                    ? 'Lượt tàu'
+                    : 'Calls'}
+              </text>
+
+              {Array.from({ length: 5 }, (_, i) => {
+                const tickVal = (top * i) / 4;
+                const y = base - (plotH * i) / 4;
                 return (
-                  <line
-                    key={ratio}
-                    x1={padLeft}
-                    x2={width - padRight}
-                    y1={y}
-                    y2={y}
-                    className="php-chart-grid"
-                  />
+                  <g key={i}>
+                    <line x1={left} x2={width - 12} y1={y} y2={y} className="php-chart-grid" />
+                    <text x={left - 12} y={y + 4} textAnchor="end" className="php-chart-axis">
+                      {metric === 'calls'
+                        ? fmt(Math.round(tickVal))
+                        : axisFmt.format(millions ? tickVal / 1_000_000 : tickVal)}
+                    </text>
+                  </g>
                 );
               })}
 
               {months.map((m, idx) => {
-                const cx = padLeft + colW * idx + colW / 2;
-                const x = cx - barW / 2;
-                const { total, partB, partA } = getValues(m);
+                const x = left + idx * colW + (colW - barW) / 2;
+                const cx = x + barW / 2;
+                const { total, partB } = getValues(m);
                 const covered = m.daysAvailable > 0;
                 const isSelected = selected?.month === m.month;
                 const valB = partB !== null && partB > 0 ? partB : 0;
-                const valA = partA !== null && partA > 0 ? partA : 0;
-                const hB = total !== null && total > 0 ? (valB / maxVal) * plotH : 0;
-                const hA = total !== null && total > 0 ? (valA / maxVal) * plotH : 0;
-                const yB = padTop + plotH - hB;
-                const yA = yB - hA;
-                const topY = Math.min(yA, yB);
-                const monthLabel = vi ? `T${m.month}` : `M${m.month}`;
+                const totalPos = total !== null && total > 0 ? total : 0;
+                const totalH = totalPos > 0 ? Math.max(3, (totalPos / top) * plotH) : 0;
+                const hB = totalPos > 0 ? (valB / totalPos) * totalH : 0;
+                const hA = totalPos > 0 ? totalH - hB : 0;
+                const barTopY = base - totalH;
+                const monthLabel = vi ? `T${String(m.month).padStart(2, '0')}` : `M${String(m.month).padStart(2, '0')}`;
+                const clipId = `${id}-bar-${idx}`;
 
                 return (
                   <g
@@ -221,57 +250,66 @@ export function PdnClusterChart({
                     }}
                   >
                     <rect
-                      x={padLeft + colW * idx}
-                      y={padTop}
-                      width={colW}
-                      height={plotH}
-                      fill="transparent"
+                      x={left + idx * colW + 3}
+                      y={42}
+                      width={colW - 6}
+                      height={plotH + 22}
+                      rx={6}
+                      className={m.status === 'collecting' ? 'php-chart-current' : 'php-chart-hit'}
                     />
-                    {covered && total !== null && total > 0 ? (
+                    {covered && totalPos > 0 ? (
                       <>
-                        {hB > 0 && (
-                          <rect
-                            x={x}
-                            y={yB}
-                            width={barW}
-                            height={Math.max(2, hB)}
-                            rx={hA > 0 ? 0 : 5}
-                            fill={PDN_PRIMARY_COLOR}
-                            opacity={isSelected ? 1 : 0.88}
-                          />
-                        )}
-                        {hA > 0 && (
-                          <rect
-                            x={x}
-                            y={yA}
-                            width={barW}
-                            height={Math.max(2, hA)}
-                            rx={5}
-                            fill={PDN_SECONDARY_COLOR}
-                            opacity={isSelected ? 1 : 0.88}
-                          />
-                        )}
+                        <defs>
+                          <clipPath id={clipId}>
+                            <rect x={x} y={barTopY} width={barW} height={totalH} rx={5} />
+                          </clipPath>
+                        </defs>
+                        <g clipPath={`url(#${clipId})`}>
+                          {hB > 0 && (
+                            <rect
+                              x={x}
+                              y={base - hB}
+                              width={barW}
+                              height={hB}
+                              fill={PDN_PRIMARY_COLOR}
+                              opacity={isSelected ? 1 : 0.9}
+                            />
+                          )}
+                          {hA > 0 && (
+                            <rect
+                              x={x}
+                              y={barTopY}
+                              width={barW}
+                              height={hA}
+                              fill={PDN_SECONDARY_COLOR}
+                              opacity={isSelected ? 1 : 0.9}
+                            />
+                          )}
+                        </g>
                         <text
                           x={cx}
-                          y={Math.max(14, topY - 7)}
+                          y={Math.max(24, barTopY - 9)}
                           textAnchor="middle"
                           className="php-chart-bar-total"
                         >
-                          {metric === 'dwt' ? compact(total) : fmt(total)}
+                          {metric === 'dwt' ? compact(totalPos) : fmt(totalPos)}
                         </text>
                       </>
                     ) : covered ? (
-                      <text
-                        x={cx}
-                        y={padTop + plotH - 8}
-                        textAnchor="middle"
-                        className="php-chart-axis"
-                      >
+                      <text x={cx} y={base - 10} textAnchor="middle" className="php-chart-axis">
                         {total === null ? '—' : '0'}
                       </text>
                     ) : null}
-                    <text x={cx} y={height - 10} textAnchor="middle" className="php-chart-axis">
+                    <text
+                      x={cx}
+                      y={326}
+                      textAnchor="middle"
+                      className={`php-chart-month-label${
+                        m.status === 'collecting' ? ' is-current' : ''
+                      }${m.status === 'future' ? ' is-future' : ''}`}
+                    >
                       {monthLabel}
+                      {m.status === 'collecting' ? '*' : ''}
                     </text>
                   </g>
                 );
@@ -280,7 +318,7 @@ export function PdnClusterChart({
           </div>
 
           {selected && (
-            <div className="php-chart-detail">
+            <div className="php-chart-detail" aria-live="polite">
               <strong>
                 {vi ? `Tháng ${selected.month}/${year}` : `Month ${selected.month}/${year}`}
               </strong>
@@ -293,7 +331,7 @@ export function PdnClusterChart({
               </span>
             </div>
           )}
-        </>
+        </div>
       )}
     </section>
   );

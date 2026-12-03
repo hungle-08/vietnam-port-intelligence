@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   Anchor,
   ArrowLeft,
-  ArrowUpRight,
   CalendarDays,
   Clock3,
   Info,
@@ -32,7 +31,7 @@ import type { AccountUser } from '@/lib/auth/types';
 import type { Locale } from '@/lib/i18n';
 import { pdnMessages } from '@/lib/pdn/messages';
 import type { aggregatePdnMonths, PdnClusterMonth } from '@/lib/pdn/monthly';
-import { PDN_PUBLIC_SOURCE, type PdnGoDauTerminal } from '@/lib/pdn/presentation';
+import { PDN_ZONES, type PdnGoDauTerminal } from '@/lib/pdn/presentation';
 import { PDN_PORT_PROFILE } from '@/lib/pdn/profile';
 import type {
   PdnBerthTotal,
@@ -50,6 +49,7 @@ import { ReportYearSelect } from './report-year-select';
 import '@/components/home/home-overview.css';
 import './php-report.css';
 import './port-report-theme.css';
+import './terminal-detail.css';
 import './pdn-report.css';
 
 type Report = ReturnType<typeof aggregatePdnMonths>;
@@ -66,6 +66,7 @@ export function PdnReport({
   metadata,
   user = null,
   loadError = false,
+  cargoLoadError = false,
   todayArrivals = { available: false, observedAt: null, arrivals: [] },
   todayLoadError = false,
 }: {
@@ -80,12 +81,12 @@ export function PdnReport({
   metadata: PdnReportMetadata;
   user?: AccountUser | null;
   loadError?: boolean;
+  cargoLoadError?: boolean;
   todayArrivals?: PdnTodayArrivalsResult;
   todayLoadError?: boolean;
 }) {
   const t = pdnMessages(locale);
   const vi = locale === 'vi';
-  const otherLocale: Locale = vi ? 'en' : 'vi';
 
   const fmt = (value: number | null) =>
     value === null
@@ -110,15 +111,36 @@ export function PdnReport({
       ? Math.round(report.totalDwt / report.totalCalls)
       : null;
 
+  const daysCovered = clusterMonths.reduce((s, m) => s + m.daysAvailable, 0);
   const totalGoDauBDwt = clusterMonths.reduce((s, m) => s + (m.goDauB.dwt ?? 0), 0);
   const totalGoDauBCalls = clusterMonths.reduce((s, m) => s + m.goDauB.calls, 0);
   const totalGoDauADwt = clusterMonths.reduce((s, m) => s + (m.goDauA.dwt ?? 0), 0);
   const totalGoDauACalls = clusterMonths.reduce((s, m) => s + m.goDauA.calls, 0);
 
   const renderCargoCards = (breakdown: PdnCargoBreakdown, title: string, eyebrow: string) => {
+    if (loadError || cargoLoadError) {
+      return (
+        <section className="pdn-cargo-section">
+          <div className="terminal-ownership-heading">
+            <div>
+              <p className="eyebrow">{eyebrow}</p>
+              <h3>{title}</h3>
+            </div>
+          </div>
+          <div className="php-report-error" role="alert">
+            <AlertTriangle size={16} />
+            <span>
+              {vi
+                ? 'Không thể tải dữ liệu sản lượng hàng hóa khai báo (VMA Cargolist).'
+                : 'Could not load declared cargo tonnage (VMA Cargolist).'}
+            </span>
+          </div>
+        </section>
+      );
+    }
+
     const sum = breakdown.dry + breakdown.liquid + breakdown.general;
-    const pct = (val: number) =>
-      sum > 0 ? `${Math.round((val / sum) * 100)}%` : '0%';
+    const pct = (val: number) => (sum > 0 ? `${Math.round((val / sum) * 100)}%` : '0%');
     return (
       <section className="pdn-cargo-section">
         <div className="terminal-ownership-heading">
@@ -126,26 +148,37 @@ export function PdnReport({
             <p className="eyebrow">{eyebrow}</p>
             <h3>{title}</h3>
           </div>
-          <span className="terminal-ownership-total">
-            <Package size={14} />
+          <span>
             {fmt(Math.round(sum))} {vi ? 'tấn khai báo' : 'declared tonnes'}
           </span>
         </div>
         <div className="pdn-cargo-grid">
           <div className="pdn-cargo-card">
             <span>{t.cargoDry}</span>
-            <strong>{fmt(Math.round(breakdown.dry))} {vi ? 'tấn' : 't'}</strong>
-            <small>{pct(breakdown.dry)} {vi ? 'tổng sản lượng khai báo' : 'of declared tonnage'}</small>
+            <strong>
+              {fmt(Math.round(breakdown.dry))} {vi ? 'tấn' : 't'}
+            </strong>
+            <small>
+              {pct(breakdown.dry)} {vi ? 'tổng sản lượng khai báo' : 'of declared tonnage'}
+            </small>
           </div>
           <div className="pdn-cargo-card">
             <span>{t.cargoLiquid}</span>
-            <strong>{fmt(Math.round(breakdown.liquid))} {vi ? 'tấn' : 't'}</strong>
-            <small>{pct(breakdown.liquid)} {vi ? 'tổng sản lượng khai báo' : 'of declared tonnage'}</small>
+            <strong>
+              {fmt(Math.round(breakdown.liquid))} {vi ? 'tấn' : 't'}
+            </strong>
+            <small>
+              {pct(breakdown.liquid)} {vi ? 'tổng sản lượng khai báo' : 'of declared tonnage'}
+            </small>
           </div>
           <div className="pdn-cargo-card">
             <span>{t.cargoGeneral}</span>
-            <strong>{fmt(Math.round(breakdown.general))} {vi ? 'tấn' : 't'}</strong>
-            <small>{pct(breakdown.general)} {vi ? 'tổng sản lượng khai báo' : 'of declared tonnage'}</small>
+            <strong>
+              {fmt(Math.round(breakdown.general))} {vi ? 'tấn' : 't'}
+            </strong>
+            <small>
+              {pct(breakdown.general)} {vi ? 'tổng sản lượng khai báo' : 'of declared tonnage'}
+            </small>
           </div>
         </div>
       </section>
@@ -193,13 +226,17 @@ export function PdnReport({
             </div>
           </dl>
 
-          {zoneBerths.length > 0 && (
-            <div className="pdn-berth-chips" aria-label={vi ? 'Phân bổ theo cầu' : 'Per-berth totals'}>
+          {!loadError && zoneBerths.length > 0 && (
+            <div
+              className="pdn-berth-chips"
+              aria-label={vi ? 'Phân bổ theo cầu' : 'Per-berth totals'}
+            >
               {zoneBerths.map(b => (
                 <div className="pdn-berth-chip" key={`${b.terminalCode}-${b.berthCode}`}>
                   <strong>{vi ? `Cầu ${b.berthCode}` : `Berth ${b.berthCode}`}</strong>
                   <span>
-                    {fmt(b.calls)} {vi ? 'lượt' : 'calls'} · {b.dwt !== null ? `${compact(b.dwt)} DWT` : '—'}
+                    {fmt(b.calls)} {vi ? 'lượt' : 'calls'} ·{' '}
+                    {b.dwt !== null ? `${compact(b.dwt)} DWT` : '—'}
                   </span>
                 </div>
               ))}
@@ -208,6 +245,7 @@ export function PdnReport({
         </section>
 
         <PdnClusterChart
+          key={`${zone}-${year}`}
           locale={locale}
           year={year}
           months={clusterMonths}
@@ -228,160 +266,212 @@ export function PdnReport({
 
   const overviewContent = (
     <>
-      {loadError && (
+      <div className="php-report-toolbar">
+        <ReportYearSelect
+          key={year}
+          locale={locale}
+          year={year}
+          currentYear={currentYear}
+          portPath="PDN"
+        />
+        {metadata.lastDay && (
+          <span className="php-toolbar-updated">
+            <CalendarDays size={14} />
+            {vi ? 'Dữ liệu đến' : 'Data through'} {formatDate(metadata.lastDay)}
+          </span>
+        )}
+      </div>
+
+      {loadError ? (
         <div className="php-report-error" role="alert">
           <AlertTriangle size={16} />
           <span>{t.loadError}</span>
         </div>
-      )}
+      ) : (
+        <>
+          <div className="php-report-summary php-report-summary-4">
+            <div>
+              <TrendingUp size={18} />
+              <span>{t.totalDwt}</span>
+              <strong>{report.totalDwt !== null ? compact(report.totalDwt) : '—'}</strong>
+              <em className="php-kpi-meta">
+                {report.totalDwt !== null ? `${fmt(report.totalDwt)} DWT` : '—'}
+              </em>
+            </div>
 
-      <div className="php-kpi-grid">
-        <div className="php-kpi-card">
-          <span className="php-kpi-label">
-            <TrendingUp size={14} />
-            {t.totalDwt}
-          </span>
-          <strong>{report.totalDwt !== null ? compact(report.totalDwt) : '—'}</strong>
-          <span className="php-kpi-sub">
-            {report.totalDwt !== null ? `${fmt(report.totalDwt)} DWT` : '—'}
-          </span>
-        </div>
+            <div>
+              <Ship size={18} />
+              <span>{t.totalCalls}</span>
+              <strong>{fmt(report.totalCalls)}</strong>
+              <em className="php-kpi-meta">
+                {vi
+                  ? `Gò Dầu B: ${fmt(totalGoDauBCalls)} · Gò Dầu A: ${fmt(totalGoDauACalls)}`
+                  : `Go Dau B: ${fmt(totalGoDauBCalls)} · Go Dau A: ${fmt(totalGoDauACalls)}`}
+              </em>
+            </div>
 
-        <div className="php-kpi-card">
-          <span className="php-kpi-label">
-            <Ship size={14} />
-            {t.totalCalls}
-          </span>
-          <strong>{fmt(report.totalCalls)}</strong>
-          <span className="php-kpi-sub">
-            {vi
-              ? `Gò Dầu B: ${fmt(totalGoDauBCalls)} · Gò Dầu A: ${fmt(totalGoDauACalls)}`
-              : `Go Dau B: ${fmt(totalGoDauBCalls)} · Go Dau A: ${fmt(totalGoDauACalls)}`}
-          </span>
-        </div>
+            <div>
+              <Anchor size={18} />
+              <span>{t.avgDwt}</span>
+              <strong>{avgDwtPerCall !== null ? `${fmt(avgDwtPerCall)} DWT` : '—'}</strong>
+              <em className="php-kpi-meta">
+                {vi ? 'Tàu biển & pha sông biển VR-SB' : 'Ocean & VR-SB coastal vessels'}
+              </em>
+            </div>
 
-        <div className="php-kpi-card">
-          <span className="php-kpi-label">
-            <Anchor size={14} />
-            {t.avgDwt}
-          </span>
-          <strong>{avgDwtPerCall !== null ? `${fmt(avgDwtPerCall)} DWT` : '—'}</strong>
-          <span className="php-kpi-sub">
-            {vi ? 'Tàu biển & pha sông biển VR-SB' : 'Ocean & VR-SB coastal vessels'}
-          </span>
-        </div>
-
-        <div className="php-kpi-card">
-          <span className="php-kpi-label">
-            <Package size={14} />
-            {t.declaredTonnes}
-          </span>
-          <strong>{cargoSummary.totalTonnes > 0 ? compact(cargoSummary.totalTonnes) : '—'}</strong>
-          <span className="php-kpi-sub">
-            {cargoSummary.totalTonnes > 0
-              ? `${fmt(Math.round(cargoSummary.totalTonnes))} ${t.declaredTonnesSub}`
-              : t.declaredTonnesSub}
-          </span>
-        </div>
-      </div>
-
-      <PdnTodayArrivals
-        locale={locale}
-        day={today}
-        data={todayArrivals}
-        loadError={todayLoadError}
-      />
-
-      <PdnClusterChart
-        locale={locale}
-        year={year}
-        months={clusterMonths}
-        loadError={loadError}
-      />
-
-      {renderCargoCards(
-        cargoSummary.byGroup,
-        vi ? `Cơ cấu hàng hóa khai báo Cụm Gò Dầu (${year})` : `Go Dau declared cargo mix (${year})`,
-        vi ? 'SẢN LƯỢNG HÀNG KHAI BÁO (VMA CARGOLIST)' : 'DECLARED CARGO TONNAGE (VMA CARGOLIST)',
-      )}
-
-      <section className="php-table-card" aria-labelledby="pdn-monthly-table-title">
-        <div className="php-table-head">
-          <div>
-            <p className="eyebrow">
-              {vi ? 'BẢNG DỮ LIỆU 12 THÁNG · GÒ DẦU A & B' : '12-MONTH BREAKDOWN · GO DAU A & B'}
-            </p>
-            <h2 id="pdn-monthly-table-title">{t.tableTitle}</h2>
+            <div>
+              <Package size={18} />
+              <span>{t.declaredTonnes}</span>
+              <strong>
+                {!cargoLoadError && cargoSummary.totalTonnes > 0
+                  ? compact(cargoSummary.totalTonnes)
+                  : '—'}
+              </strong>
+              <em className="php-kpi-meta">
+                {cargoLoadError
+                  ? vi
+                    ? 'Lỗi tải dữ liệu hàng hóa'
+                    : 'Cargo feed error'
+                  : cargoSummary.totalTonnes > 0
+                    ? `${fmt(Math.round(cargoSummary.totalTonnes))} ${t.declaredTonnesSub}`
+                    : t.declaredTonnesSub}
+              </em>
+            </div>
           </div>
-        </div>
-        <div className="php-table-wrap">
-          <Table className="php-monthly-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t.colMonth}</TableHead>
-                <TableHead className="text-right">{t.colGoDauB}</TableHead>
-                <TableHead className="text-right">{t.colGoDauA}</TableHead>
-                <TableHead className="text-right">{t.colTotalDwt}</TableHead>
-                <TableHead className="text-right">{t.colCalls}</TableHead>
-                <TableHead className="text-right">{t.colTonnes}</TableHead>
-                <TableHead className="text-right">{t.colCoverage}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {clusterMonths.map(m => (
-                <TableRow key={m.month}>
-                  <TableCell className="font-mono">
-                    {vi ? `Tháng ${m.month}` : `Month ${m.month}`}
-                  </TableCell>
-                  <TableCell className="text-right font-mono">
-                    {m.daysAvailable > 0
-                      ? `${fmt(m.goDauB.dwt)} (${fmt(m.goDauB.calls)})`
-                      : '—'}
-                  </TableCell>
-                  <TableCell className="text-right font-mono">
-                    {m.daysAvailable > 0
-                      ? `${fmt(m.goDauA.dwt)} (${fmt(m.goDauA.calls)})`
-                      : '—'}
-                  </TableCell>
-                  <TableCell className="text-right font-mono font-semibold">
-                    {m.daysAvailable > 0 ? fmt(m.totalDwt) : '—'}
-                  </TableCell>
-                  <TableCell className="text-right font-mono">
-                    {m.daysAvailable > 0 ? fmt(m.totalCalls) : '—'}
-                  </TableCell>
-                  <TableCell className="text-right font-mono">
-                    {m.declaredTonnes > 0 ? fmt(Math.round(m.declaredTonnes)) : '—'}
-                  </TableCell>
-                  <TableCell className="text-right font-mono">
-                    {m.daysExpected > 0 ? `${m.daysAvailable}/${m.daysExpected}` : '—'}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-            <TableFooter>
-              <TableRow>
-                <TableCell>{t.totalRow}</TableCell>
-                <TableCell className="text-right font-mono">
-                  {fmt(totalGoDauBDwt)} ({fmt(totalGoDauBCalls)})
-                </TableCell>
-                <TableCell className="text-right font-mono">
-                  {fmt(totalGoDauADwt)} ({fmt(totalGoDauACalls)})
-                </TableCell>
-                <TableCell className="text-right font-mono font-semibold">
-                  {fmt(report.totalDwt)}
-                </TableCell>
-                <TableCell className="text-right font-mono">{fmt(report.totalCalls)}</TableCell>
-                <TableCell className="text-right font-mono">
-                  {cargoSummary.totalTonnes > 0 ? fmt(Math.round(cargoSummary.totalTonnes)) : '—'}
-                </TableCell>
-                <TableCell className="text-right font-mono">
-                  {clusterMonths.reduce((s, m) => s + m.daysAvailable, 0)}
-                </TableCell>
-              </TableRow>
-            </TableFooter>
-          </Table>
-        </div>
-      </section>
+
+          <PdnTodayArrivals
+            locale={locale}
+            day={today}
+            data={todayArrivals}
+            loadError={todayLoadError}
+          />
+
+          <section className="php-monthly" aria-labelledby="pdn-monthly-table-title">
+            <div className="php-monthly-heading">
+              <div>
+                <p className="eyebrow">
+                  {vi ? 'DỮ LIỆU THEO THÁNG · GÒ DẦU A & B' : 'MONTHLY DATA · GO DAU A & B'}
+                </p>
+                <h2 id="pdn-monthly-table-title">{t.tableTitle}</h2>
+              </div>
+              <span className="php-section-year">{year}</span>
+            </div>
+
+            {!report.hasData && (
+              <div className="php-no-data" role="status">
+                <CalendarDays size={22} />
+                <div>
+                  <strong>
+                    {vi ? `Chưa có dữ liệu năm ${year}` : `No data recorded for ${year}`}
+                  </strong>
+                  <p>
+                    {vi
+                      ? 'Chọn năm khác để xem dữ liệu tàu Cụm Gò Dầu đã được lưu.'
+                      : 'Select another year to view stored Go Dau cluster data.'}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <PdnClusterChart
+              key={`cluster-${year}`}
+              locale={locale}
+              year={year}
+              months={clusterMonths}
+              loadError={loadError}
+            />
+
+            <div className="php-table-heading">
+              <h3>{vi ? 'Bảng tổng hợp theo tháng' : 'Monthly totals'}</h3>
+              <span>
+                {year} · 12 {vi ? 'tháng' : 'months'}
+              </span>
+            </div>
+            <p className="php-table-hint">
+              {vi ? 'Vuốt ngang để xem đầy đủ các cột →' : 'Swipe to view all columns →'}
+            </p>
+            <div className="php-monthly-table">
+              <Table aria-label={`${t.tableTitle} ${year}`}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t.colMonth}</TableHead>
+                    <TableHead className="text-right">{t.colGoDauB}</TableHead>
+                    <TableHead className="text-right">{t.colGoDauA}</TableHead>
+                    <TableHead className="text-right">{t.colTotalDwt}</TableHead>
+                    <TableHead className="text-right">{t.colCalls}</TableHead>
+                    <TableHead className="text-right">{t.colTonnes}</TableHead>
+                    <TableHead className="text-right">{t.colCoverage}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {clusterMonths.map(m => (
+                    <TableRow key={m.month}>
+                      <TableCell className="font-mono">
+                        {vi ? `Tháng ${m.month}` : `Month ${m.month}`}
+                      </TableCell>
+                      <TableCell className="text-right font-mono">
+                        {m.daysAvailable > 0
+                          ? `${fmt(m.goDauB.dwt)} (${fmt(m.goDauB.calls)})`
+                          : '—'}
+                      </TableCell>
+                      <TableCell className="text-right font-mono">
+                        {m.daysAvailable > 0
+                          ? `${fmt(m.goDauA.dwt)} (${fmt(m.goDauA.calls)})`
+                          : '—'}
+                      </TableCell>
+                      <TableCell className="text-right font-mono font-semibold">
+                        {m.daysAvailable > 0 ? fmt(m.totalDwt) : '—'}
+                      </TableCell>
+                      <TableCell className="text-right font-mono">
+                        {m.daysAvailable > 0 ? fmt(m.totalCalls) : '—'}
+                      </TableCell>
+                      <TableCell className="text-right font-mono">
+                        {!cargoLoadError && m.declaredTonnes > 0
+                          ? fmt(Math.round(m.declaredTonnes))
+                          : '—'}
+                      </TableCell>
+                      <TableCell className="text-right font-mono">
+                        {m.daysExpected > 0 ? `${m.daysAvailable}/${m.daysExpected}` : '—'}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+                <TableFooter>
+                  <TableRow>
+                    <TableCell>{t.totalRow}</TableCell>
+                    <TableCell className="text-right font-mono">
+                      {report.hasData ? `${fmt(totalGoDauBDwt)} (${fmt(totalGoDauBCalls)})` : '—'}
+                    </TableCell>
+                    <TableCell className="text-right font-mono">
+                      {report.hasData ? `${fmt(totalGoDauADwt)} (${fmt(totalGoDauACalls)})` : '—'}
+                    </TableCell>
+                    <TableCell className="text-right font-mono font-semibold">
+                      {fmt(report.totalDwt)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono">{fmt(report.totalCalls)}</TableCell>
+                    <TableCell className="text-right font-mono">
+                      {!cargoLoadError && cargoSummary.totalTonnes > 0
+                        ? fmt(Math.round(cargoSummary.totalTonnes))
+                        : '—'}
+                    </TableCell>
+                    <TableCell className="text-right font-mono">
+                      {daysCovered > 0 ? daysCovered : '—'}
+                    </TableCell>
+                  </TableRow>
+                </TableFooter>
+              </Table>
+            </div>
+          </section>
+
+          {renderCargoCards(
+            cargoSummary.byGroup,
+            vi
+              ? `Cơ cấu hàng hóa khai báo Cụm Gò Dầu (${year})`
+              : `Go Dau declared cargo mix (${year})`,
+            vi ? 'SẢN LƯỢNG HÀNG KHAI BÁO (VMA CARGOLIST)' : 'DECLARED CARGO TONNAGE (VMA CARGOLIST)',
+          )}
+        </>
+      )}
 
       <PdnProfile locale={locale} />
     </>
@@ -391,15 +481,31 @@ export function PdnReport({
     <div className="port-site php-report-site pdn-report-site">
       <header className="home-header">
         <SiteBrand locale={locale} />
-        <div className="home-header-actions">
-          <ThemeToggle locale={locale} />
-          <Link
-            className="locale-switch"
-            href={`/${otherLocale}/ports/PDN${year !== currentYear ? `?year=${year}` : ''}`}
-          >
-            {otherLocale.toUpperCase()}
-          </Link>
-          {user && <AccountMenu user={user} locale={locale} />}
+        <nav className="home-desktop-nav" aria-label={t.title}>
+          <Link href={`/${locale}#directory`}>{vi ? 'Hệ thống cảng' : 'Port network'}</Link>
+          <Link href={`/${locale}/port/news`}>{vi ? 'Tin tức' : 'News'}</Link>
+          <Link href={`/${locale}/livestreams`}>{vi ? 'Livestream' : 'Livestreams'}</Link>
+        </nav>
+        <div className="home-header-tools">
+          <div className="home-utility-group">
+            <ThemeToggle locale={locale} />
+            <div className="home-language" aria-label={vi ? 'Chọn ngôn ngữ' : 'Language'}>
+              {(['vi', 'en'] as const).map(l => (
+                <Link
+                  key={l}
+                  href={`/${l}/ports/PDN${year !== currentYear ? `?year=${year}` : ''}`}
+                  aria-current={l === locale ? 'page' : undefined}
+                >
+                  {l.toUpperCase()}
+                </Link>
+              ))}
+            </div>
+          </div>
+          {user && (
+            <div className="home-account php-header-account">
+              <AccountMenu user={user} locale={locale} />
+            </div>
+          )}
         </div>
       </header>
 
@@ -440,44 +546,31 @@ export function PdnReport({
                   </div>
                 </div>
                 <div className="php-hero-meta-pills">
-                  <a
-                    href={PDN_PUBLIC_SOURCE}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="php-source-pill"
-                  >
-                    <Anchor size={13} />
-                    {t.sourceName}
-                    <ArrowUpRight size={13} />
-                  </a>
-                  {metadata.lastDay && (
-                    <span className="php-source-pill">
-                      <CalendarDays size={13} />
-                      {vi ? 'Dữ liệu đến' : 'Data through'} {formatDate(metadata.lastDay)}
-                    </span>
-                  )}
-                  {metadata.updatedAt && (
-                    <span className="php-source-pill">
-                      <Clock3 size={13} />
-                      {formatDate(metadata.updatedAt)}
-                    </span>
-                  )}
+                  <span className="php-report-location">
+                    <MapPin size={14} />
+                    {vi ? 'Đồng Nai · Miền Nam' : 'Dong Nai · Southern Vietnam'}
+                  </span>
+                  <span className="php-hero-sync-pill">
+                    <Clock3 size={13} />
+                    {vi ? 'Nguồn: Cảng vụ HH Đồng Nai' : 'Source: Dong Nai Maritime Admin'}
+                  </span>
                 </div>
               </div>
 
-              <div className="php-hero-bottom">
-                <span className="php-hero-location">
-                  <MapPin size={14} />
-                  {vi
-                    ? 'Cụm Gò Dầu A & B (Sông Thị Vải) · Long Bình Tân (Sông Đồng Nai)'
-                    : 'Go Dau A & B (Thi Vai River) · Long Binh Tan (Dong Nai River)'}
+              <div
+                className="php-hero-terminals"
+                aria-label={vi ? 'Các phân khu cảng PDN' : 'PDN port zones'}
+              >
+                {PDN_ZONES.map(zone => (
+                  <span key={zone.code} className="php-hero-terminal-pill">
+                    <i style={{ background: zone.color }} />
+                    {vi ? zone.vi : zone.en} · {zone.harbourCode}
+                  </span>
+                ))}
+                <span className="php-hero-terminal-pill">
+                  <i style={{ background: 'var(--port-ink-muted)' }} />
+                  {vi ? 'Long Bình Tân (hồ sơ cơ bản)' : 'Long Binh Tan (basic info)'}
                 </span>
-                <ReportYearSelect
-                  locale={locale}
-                  year={year}
-                  currentYear={currentYear}
-                  portPath="PDN"
-                />
               </div>
             </div>
           </div>
@@ -500,7 +593,7 @@ export function PdnReport({
         />
       </main>
 
-      <SiteFooter locale={locale} year={today.slice(0, 4)} />
+      <SiteFooter locale={locale} year={currentYear} />
     </div>
   );
 }
