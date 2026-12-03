@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { load } from 'cheerio';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,6 +36,8 @@ import {
 } from '../src/lib/dvp/queries';
 import { DvpReport } from '../src/components/ports/dvp-report';
 import { DvpCorridorChart } from '../src/components/ports/dvp-corridor-chart';
+import { DvpMonthlyChart } from '../src/components/ports/dvp-monthly-chart';
+import { DvpTodayArrivals } from '../src/components/ports/dvp-today-arrivals';
 import { PortDirectory } from '../src/components/home/port-directory';
 import { PortDetails } from '../src/components/home/port-details';
 import { DvpDataConfig } from '../src/components/admin/dvp-data-config';
@@ -498,5 +501,68 @@ describe('DVP home directory, map details, and /admin/dvp integration', () => {
     expect(html).toContain('280 ngày');
     expect(html).toContain('VIP Greenport');
     expect(html).toContain('PTSC Đình Vũ');
+  });
+});
+
+describe('DVP UI styling & accessibility regression contracts', () => {
+  it('loads gmd-report.css and php-contribution-chart.css for DvpCorridorChart so leaderboard bars render visibly', () => {
+    const corridorSrc = readFileSync('src/components/ports/dvp-corridor-chart.tsx', 'utf8');
+    expect(corridorSrc).toContain("import './gmd-report.css'");
+    expect(corridorSrc).toContain("import './php-contribution-chart.css'");
+  });
+
+  it('uses valid SVG classes, keyboard-accessible month groups, styled detail box, and dash for null-DWT months in DvpMonthlyChart', () => {
+    const months = aggregateDvpMonths(
+      [
+        { day: '2026-01-01', available: true, calls: 2, dwt: 30000, missingDwt: 0 },
+        { day: '2026-02-01', available: true, calls: 2, dwt: null, missingDwt: 2 },
+      ],
+      2026,
+      '2026-03-10',
+    ).months;
+
+    const html = renderToStaticMarkup(<DvpMonthlyChart locale="vi" year={2026} months={months} />);
+    const $ = load(html);
+    expect(html).not.toContain('php-chart-unit');
+    expect(html).not.toContain('php-chart-total');
+    expect($('.php-chart-bar-total')).toHaveLength(1);
+    expect($('g.php-chart-month[tabindex="0"][role="button"]')).toHaveLength(2);
+    // Feb has daysAvailable > 0 but dwt === null -> must show '—', never '0'
+    const febText = $('g.php-chart-month').eq(1).find('text.php-chart-axis').text().trim();
+    expect(febText).toBe('—');
+
+    const dvpCss = readFileSync('src/components/ports/dvp-report.css', 'utf8');
+    expect(dvpCss).toContain('.php-chart-detail');
+  });
+
+  it('uses php-today-arrivals-footer & php-today-arrivals-updated and hides timestamp on unavailable/error states', () => {
+    const liveHtml = renderToStaticMarkup(
+      <DvpTodayArrivals
+        locale="vi"
+        day="2026-12-02"
+        data={{ available: true, observedAt: '2026-12-02T01:05:00.000Z', arrivals: [] }}
+      />,
+    );
+    const $live = load(liveHtml);
+    expect($live('.php-today-arrivals-footer')).toHaveLength(1);
+    expect($live('.php-today-arrivals-foot')).toHaveLength(0);
+    expect($live('.php-today-arrivals-updated')).toHaveLength(1);
+
+    const errHtml = renderToStaticMarkup(
+      <DvpTodayArrivals
+        locale="vi"
+        day="2026-12-02"
+        data={{ available: true, observedAt: '2026-12-02T01:05:00.000Z', arrivals: [] }}
+        loadError
+      />,
+    );
+    expect(load(errHtml)('.php-today-arrivals-updated')).toHaveLength(0);
+  });
+
+  it('defines vertical spacing and h3 typography for DvpProfile output and ecosystem cards', () => {
+    const dvpCss = readFileSync('src/components/ports/dvp-report.css', 'utf8');
+    expect(dvpCss).toMatch(/\.dvp-outputs-section\s*\{[^}]*margin-bottom:/);
+    expect(dvpCss).toMatch(/\.dvp-ecosystem-section\s*\{[^}]*margin-bottom:/);
+    expect(dvpCss).toMatch(/\.dvp-outputs-section h3,\s*\.dvp-ecosystem-section h3\s*\{/);
   });
 });

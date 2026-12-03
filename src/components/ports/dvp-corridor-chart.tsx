@@ -7,6 +7,8 @@ import type { DvpCorridorMonth } from '@/lib/dvp/monthly';
 import { DINH_VU_CORRIDOR_PEERS, DVP_PUBLIC_SOURCE } from '@/lib/dvp/presentation';
 import { dvpMessages } from '@/lib/dvp/messages';
 import './lach-huyen-chart.css';
+import './php-contribution-chart.css';
+import './gmd-report.css';
 
 export function DvpCorridorChart({
   locale,

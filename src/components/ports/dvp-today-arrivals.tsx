@@ -130,13 +130,13 @@ export function DvpTodayArrivals({
         </div>
       )}
 
-      <div className="php-today-arrivals-foot">
+      <div className="php-today-arrivals-footer">
         <a href={DVP_PUBLIC_SOURCE} target="_blank" rel="noreferrer">
           {vi ? 'Nguồn: Cảng vụ Hàng hải Hải Phòng' : 'Source: Hai Phong Maritime Administration'}
           <ArrowUpRight size={12} />
         </a>
-        {data.observedAt && (
-          <span>
+        {data.available && data.observedAt && !loadError && (
+          <span className="php-today-arrivals-updated">
             <Clock3 size={12} />
             {vi ? 'Đồng bộ lúc' : 'Synced at'} {formatTime(data.observedAt)}
           </span>

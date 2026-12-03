@@ -107,7 +107,7 @@ export function DvpMonthlyChart({
                   : `Dinh Vu Port ${metric === 'dwt' ? 'DWT' : 'arrivals'} chart ${year}`
               }
             >
-              <text x={left - 10} y={30} textAnchor="end" className="php-chart-unit">
+              <text x={left} y={24} className="php-chart-axis">
                 {metric === 'dwt' ? (millions ? (vi ? 'Triệu DWT' : 'M DWT') : 'DWT') : vi ? 'Lượt' : 'Calls'}
               </text>
               {[0, 0.25, 0.5, 0.75, 1].map(frac => {
@@ -128,19 +128,38 @@ export function DvpMonthlyChart({
                 const val = valueOf(m);
                 const h = m.daysAvailable > 0 && val > 0 ? Math.max(3, (val / top) * height) : 0;
                 const isSelected = active === idx;
+                const monthLabel = vi
+                  ? `Tháng ${String(m.month).padStart(2, '0')}/${year}`
+                  : `${String(m.month).padStart(2, '0')}/${year}`;
+                const displayVal = metric === 'dwt' ? m.dwt : m.calls;
                 return (
                   <g
                     key={m.month}
                     className="php-chart-month"
                     style={{ cursor: m.daysAvailable > 0 ? 'pointer' : 'default' }}
+                    tabIndex={m.daysAvailable > 0 ? 0 : undefined}
+                    role={m.daysAvailable > 0 ? 'button' : undefined}
+                    aria-label={
+                      m.daysAvailable > 0
+                        ? `${monthLabel}: ${number(displayVal)} ${metric === 'dwt' ? 'DWT' : vi ? 'lượt tàu' : 'arrivals'}`
+                        : undefined
+                    }
                     onMouseEnter={() => {
                       if (m.daysAvailable > 0) setActive(idx);
                     }}
+                    onMouseLeave={() => setActive(null)}
                     onFocus={() => {
                       if (m.daysAvailable > 0) setActive(idx);
                     }}
+                    onBlur={() => setActive(null)}
                     onClick={() => {
                       if (m.daysAvailable > 0) setActive(idx);
+                    }}
+                    onKeyDown={e => {
+                      if (m.daysAvailable > 0 && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        setActive(idx);
+                      }
                     }}
                   >
                     <rect
@@ -161,13 +180,13 @@ export function DvpMonthlyChart({
                           rx={5}
                           fill={PORT_COLORS.dinhVu}
                         >
-                          <title>{`${vi ? 'Tháng' : 'Month'} ${String(m.month).padStart(2, '0')}/${year}: ${number(val)}`}</title>
+                          <title>{`${monthLabel}: ${number(displayVal)}`}</title>
                         </rect>
                         <text
                           x={x + width / 2}
                           y={Math.max(46, base - h - 7)}
                           textAnchor="middle"
-                          className="php-chart-total"
+                          className="php-chart-bar-total"
                         >
                           {barLabel(val)}
                         </text>
@@ -179,7 +198,7 @@ export function DvpMonthlyChart({
                         textAnchor="middle"
                         className="php-chart-axis"
                       >
-                        {m.daysAvailable > 0 ? '0' : '—'}
+                        {m.daysAvailable > 0 ? (displayVal === null ? '—' : '0') : '—'}
                       </text>
                     )}
                     <text
