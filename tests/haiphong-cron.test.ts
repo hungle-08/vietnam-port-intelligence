@@ -3,7 +3,7 @@ import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 const mock=vi.hoisted(()=>({sql:vi.fn()}));
 vi.mock('server-only',()=>({}));
 vi.mock('../src/lib/db',()=>({getDb:()=>mock.sql}));
-import {runPhpDaily} from '../src/lib/php/jobs';
+import {probePhpDaily,runPhpDaily} from '../src/lib/php/jobs';
 import {PHP_SOURCE,addDays,nextDailyRun} from '../src/lib/php/config';
 const html=readFileSync('data/sources/php-plan-2026-10-13.html','utf8');
 beforeEach(()=>{
@@ -63,4 +63,49 @@ it('runs at 08:00 VN then 14:00 VN on the same day, updating active snapshots wh
  expect(afternoonTodayId).toBeTruthy();
  expect(afternoonTodayId).not.toBe(morningTodayId);
  expect(afternoonSaves[0].slice(1)).toContain('2026-10-16T07:05:00.000Z');
+});
+
+it('probes due status and returns the active 4-day window when due, or due:false otherwise',async()=>{
+ mock.sql.mockResolvedValueOnce([{source_url:PHP_SOURCE}]);
+ expect(await probePhpDaily()).toEqual({
+  due:true,
+  today:'2026-10-16',
+  days:['2026-10-16','2026-10-15','2026-10-14','2026-10-13'],
+  sourceUrl:PHP_SOURCE,
+ });
+ mock.sql.mockResolvedValueOnce([]);
+ expect(await probePhpDaily()).toEqual({due:false});
+});
+
+it('ingests prefetched HTML pages without calling fetch and ignores out-of-window days',async()=>{
+ const fetcher=vi.fn();
+ vi.stubGlobal('fetch',fetcher);
+ const days=['2026-10-16','2026-10-15','2026-10-14','2026-10-13'];
+ const pages=[
+  ...days.map(day=>({day,html:html.replaceAll('13/10/2026',`${day.slice(8)}/${day.slice(5,7)}/${day.slice(0,4)}`)})),
+  {day:'2026-10-01',html:html.replaceAll('13/10/2026','01/10/2026')},
+ ];
+ expect(await runPhpDaily({prefetched:{pages,fetchErrors:[]}})).toEqual({status:'success',daysSaved:4});
+ expect(fetcher).not.toHaveBeenCalled();
+ const saves=mock.sql.mock.calls.filter(([strings])=>(strings as TemplateStringsArray).join('?').includes('WITH owned AS'));
+ expect(saves).toHaveLength(4);
+ const savedIds=saves.flatMap(args=>args.slice(1)).filter(v=>typeof v==='string'&&v.startsWith('hp:'));
+ expect(savedIds.some(id=>id.startsWith('hp:2026-10-01:'))).toBe(false);
+ const done=mock.sql.mock.calls.find(([strings])=>(strings as TemplateStringsArray).join('?').includes('WITH done AS'));
+ expect(done?.slice(1)).toContain('2026-10-16T07:00:00.000Z');
+});
+
+it('records sanitized failure reasons and keeps next_run_at unchanged when prefetched pages fail',async()=>{
+ const result=await runPhpDaily({
+  prefetched:{
+   pages:[],
+   fetchErrors:[{day:'2026-10-16',error:'TimeoutError'}],
+  },
+ });
+ expect(result).toEqual({status:'failed',daysSaved:0});
+ const failureWrites=mock.sql.mock.calls.filter(([strings])=>(strings as TemplateStringsArray).join('?').includes('INSERT INTO vessel_plan_coverage'));
+ expect(failureWrites.length).toBeGreaterThanOrEqual(4);
+ expect(failureWrites[0].slice(1)).toContain('TimeoutError');
+ const done=mock.sql.mock.calls.find(([strings])=>(strings as TemplateStringsArray).join('?').includes('WITH done AS'));
+ expect(done?.slice(1).some(v=>typeof v==='string'&&v.includes('TimeoutError'))).toBe(true);
 });

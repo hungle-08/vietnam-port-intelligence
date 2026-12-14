@@ -55,7 +55,7 @@ export async function savePhpDay(s:PlanSnapshot,ownerToken?:string){
  if(!result.length)throw Error('Lost job ownership');
  return id;
 }
-export async function recordPhpFailure(day:string){const sql=getDb();await sql`INSERT INTO vessel_plan_coverage(plan_date,status,message) VALUES(${day}::date,'failed','Nguồn không trả về kế hoạch hợp lệ cho ngày yêu cầu.') ON CONFLICT(plan_date) DO UPDATE SET status='failed',last_attempt_at=now(),message=excluded.message,attempts=vessel_plan_coverage.attempts+1`;}
+export async function recordPhpFailure(day:string,message?:string){const sql=getDb();const reason=message?.trim()||'Nguồn không trả về kế hoạch hợp lệ cho ngày yêu cầu.';await sql`INSERT INTO vessel_plan_coverage(plan_date,status,message) VALUES(${day}::date,'failed',${reason}) ON CONFLICT(plan_date) DO UPDATE SET status='failed',last_attempt_at=now(),message=excluded.message,attempts=vessel_plan_coverage.attempts+1`;}
 export async function getPhpDataSummary(){
  const sql=getDb();const [coverage]=await sql`SELECT (SELECT count(*)::integer FROM vessel_plan_days) AS complete,(SELECT count(*)::integer FROM vessel_plan_coverage WHERE status='failed') AS failed,min(plan_date)::text AS first_day,max(plan_date)::text AS last_day FROM vessel_plan_days`;
  const [totals]=await sql`SELECT coalesce(sum(planned_arrivals),0)::integer AS arrivals,sum(known_dwt) AS dwt,coalesce(sum(missing_dwt),0)::integer AS missing_dwt FROM issuer_daily_planned_dwt WHERE ticker='PHP'`;

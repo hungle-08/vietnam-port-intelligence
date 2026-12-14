@@ -10,3 +10,16 @@ it('still collects a valid PHP plan after the schedule changes to 08:00 and 14:0
  const snapshot=await collectPhpDay('2026-10-13',PHP_SOURCE);
  expect(snapshot.events.length).toBeGreaterThan(0);expect(fetcher).toHaveBeenCalled();
 });
+it('sends a User-Agent header and retries once on a transient network error',async()=>{
+ const html=readFileSync('data/sources/php-plan-2026-10-13.html','utf8');
+ const fetcher=vi.fn()
+  .mockRejectedValueOnce(new TypeError('fetch failed'))
+  .mockResolvedValueOnce(new Response(html,{status:200}));
+ vi.stubGlobal('fetch',fetcher);
+ const snapshot=await collectPhpDay('2026-10-13',PHP_SOURCE);
+ expect(snapshot.events.length).toBeGreaterThan(0);
+ expect(fetcher).toHaveBeenCalledTimes(2);
+ const [,init]=fetcher.mock.calls[0] as [URL,RequestInit];
+ const headers=new Headers(init.headers);
+ expect(headers.get('user-agent')).toContain('VietnamPortIntelligence');
+});
