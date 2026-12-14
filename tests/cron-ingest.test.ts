@@ -5,7 +5,7 @@ import {
   readCronIngestPayload,
 } from '../src/lib/cron/ingest';
 
-async function gzipBytes(text: string): Promise<Uint8Array> {
+async function gzipBytes(text: string): Promise<Uint8Array<ArrayBuffer>> {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
   const buffer = await new Response(stream).arrayBuffer();
   return new Uint8Array(buffer);
