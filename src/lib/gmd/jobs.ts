@@ -2,8 +2,9 @@ import 'server-only';
 
 import { randomUUID } from 'node:crypto';
 import { getDb } from '@/lib/db';
+import { formatCronErrorReason, type PrefetchedPagesPayload } from '@/lib/cron/ingest';
 import { addDays, nextDailyRun, vietnamDay } from '@/lib/php/config';
-import { collectHcmVtpRange } from './collect';
+import { collectHcmVtpRange, type HcmDayCollection, type HcmRangeCollection } from './collect';
 import {
   GMD_HCM_SOURCE_URL,
   GMD_JOB_ID,
@@ -11,7 +12,51 @@ import {
   validateGmdConfig,
   type GmdConfigInput,
 } from './config';
+import { parseHcmArrivalsHtml, parseHcmScheduleDate } from './parse';
 import { saveHcmVtpRange } from './repository';
+
+export type GmdProbeResult =
+  | { due: false }
+  | {
+      due: true;
+      today: string;
+      fromDate: string;
+      toDate: string;
+      days: string[];
+      sourceUrl: string;
+    };
+
+function buildGmdDateWindow(today: string): { fromDate: string; toDate: string; days: string[] } {
+  const rawFrom = addDays(today, -3);
+  const fromDate = rawFrom < '2026-01-01' ? '2026-01-01' : rawFrom;
+  const toDate = today;
+  const days: string[] = [];
+  for (let d = fromDate; d <= toDate; d = addDays(d, 1)) {
+    days.push(d);
+    if (days.length > 7) break;
+  }
+  return { fromDate, toDate, days };
+}
+
+export async function probeGmdDaily(): Promise<GmdProbeResult> {
+  const sql = getDb();
+  const [job] = await sql`
+    SELECT source_url
+    FROM vessel_daily_jobs
+    WHERE id = ${GMD_JOB_ID}
+      AND enabled
+      AND next_run_at <= now()
+      AND (lease_until IS NULL OR lease_until < now())
+  `;
+  if (!job) return { due: false };
+  const today = vietnamDay();
+  const { fromDate, toDate, days } = buildGmdDateWindow(today);
+  const sourceUrl =
+    typeof job.source_url === 'string' && job.source_url.trim()
+      ? job.source_url.trim()
+      : GMD_HCM_SOURCE_URL;
+  return { due: true, today, fromDate, toDate, days, sourceUrl };
+}
 
 export type GmdJobConfig = GmdConfigInput & {
   secondaryRunHour: number;
@@ -85,7 +130,10 @@ export async function saveGmdConfig(input: GmdConfigInput, userId: string, revis
   if (!rows.length) throw Error('Config changed');
 }
 
-export async function runGmdDaily(options?: { force?: boolean }): Promise<GmdDailyRunResult> {
+export async function runGmdDaily(options?: {
+  force?: boolean;
+  prefetched?: PrefetchedPagesPayload;
+}): Promise<GmdDailyRunResult> {
   const sql = getDb();
   const id = randomUUID();
   const force = Boolean(options?.force);
@@ -127,9 +175,7 @@ export async function runGmdDaily(options?: { force?: boolean }): Promise<GmdDai
   if (!job) return { status: 'skipped' };
 
   const today = vietnamDay();
-  const rawFrom = addDays(today, -3);
-  const fromDate = rawFrom < '2026-01-01' ? '2026-01-01' : rawFrom;
-  const toDate = today;
+  const { fromDate, toDate, days: activeDays } = buildGmdDateWindow(today);
 
   try {
     const sourceUrl =
@@ -137,20 +183,68 @@ export async function runGmdDaily(options?: { force?: boolean }): Promise<GmdDai
         ? job.source_url.trim()
         : GMD_HCM_SOURCE_URL;
 
-    const collection = await collectHcmVtpRange(fromDate, toDate, {
-      sourceUrl,
-      concurrency: 3,
-    });
+    let collection: HcmRangeCollection;
+    const failureDetails: string[] = [];
+
+    if (options?.prefetched) {
+      const pageMap = new Map(options.prefetched.pages.map(p => [p.day, p.html]));
+      const errorMap = new Map(options.prefetched.fetchErrors.map(e => [e.day, e.error]));
+      const days: HcmDayCollection[] = [];
+      const failedDays: string[] = [];
+
+      for (const planDate of activeDays) {
+        const html = pageMap.get(planDate);
+        if (html === undefined) {
+          failedDays.push(planDate);
+          const errReason = errorMap.get(planDate) ?? 'Missing prefetched HTML';
+          failureDetails.push(`${planDate}: ${errReason}`);
+          continue;
+        }
+        try {
+          const returnedDate = parseHcmScheduleDate(html);
+          if (returnedDate && returnedDate !== planDate) {
+            throw new Error(`Date mismatch: requested ${planDate}, got ${returnedDate}`);
+          }
+          const arrivals = parseHcmArrivalsHtml(html, planDate);
+          days.push({ planDate, arrivals });
+        } catch (err) {
+          failedDays.push(planDate);
+          failureDetails.push(`${planDate}: ${formatCronErrorReason(err)}`);
+        }
+      }
+
+      collection = {
+        fromDate,
+        toDate,
+        days,
+        failedDays,
+        telemetry: {
+          httpRequests: options.prefetched.pages.length + options.prefetched.fetchErrors.length,
+          httpErrors: options.prefetched.fetchErrors.length,
+          avgLatencyMs: 0,
+        },
+      };
+    } else {
+      collection = await collectHcmVtpRange(fromDate, toDate, {
+        sourceUrl,
+        concurrency: 3,
+      });
+    }
 
     const saved = await saveHcmVtpRange(
       sql,
       collection,
-      force ? `Manual admin sync ${fromDate}..${toDate}` : `Scheduled daily cron ${fromDate}..${toDate}`,
+      force
+        ? `Manual admin sync ${fromDate}..${toDate}`
+        : options?.prefetched
+          ? `Edge-fetched daily cron ${fromDate}..${toDate}`
+          : `Scheduled daily cron ${fromDate}..${toDate}`,
     );
 
     const failed = collection.failedDays.length > 0 && collection.days.length === 0;
+    const detailSuffix = failureDetails.length ? ` (${failureDetails.join('; ')})` : '';
     const summaryMsg = failed
-      ? 'Không thể lấy dữ liệu kế hoạch tàu Cảng vụ TP.HCM – Vũng Tàu.'
+      ? `Không thể lấy dữ liệu kế hoạch tàu Cảng vụ TP.HCM – Vũng Tàu${detailSuffix}.`.slice(0, 240)
       : `Đã đồng bộ ${fromDate} → ${toDate}: ${saved.arrivalsStored} tàu đến TP.HCM/Vũng Tàu (${saved.gemalinkStored} tàu Gemalink).`;
 
     const [done] = await sql`
@@ -191,7 +285,12 @@ export async function runGmdDaily(options?: { force?: boolean }): Promise<GmdDai
           arrivalsStored: saved.arrivalsStored,
           gemalinkStored: saved.gemalinkStored,
         };
-  } catch {
+  } catch (err) {
+    const reason = formatCronErrorReason(err);
+    const abortMsg = `Đồng bộ GMD (Gemalink) bị gián đoạn (${reason}). Dữ liệu tốt trước đó được giữ nguyên.`.slice(
+      0,
+      240,
+    );
     await sql.transaction([
       sql`
         UPDATE vessel_daily_job_runs
@@ -199,7 +298,7 @@ export async function runGmdDaily(options?: { force?: boolean }): Promise<GmdDai
           status = 'failed',
           finished_at = now(),
           days_saved = 0,
-          message = 'Đồng bộ GMD (Gemalink) bị gián đoạn. Dữ liệu tốt trước đó được giữ nguyên.'
+          message = ${abortMsg}
         WHERE id = ${id}::uuid AND status = 'running'
       `,
       sql`
