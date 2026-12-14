@@ -202,8 +202,8 @@ export async function runGmdDaily(options?: {
         }
         try {
           const returnedDate = parseHcmScheduleDate(html);
-          if (returnedDate && returnedDate !== planDate) {
-            throw new Error(`Date mismatch: requested ${planDate}, got ${returnedDate}`);
+          if (!returnedDate || returnedDate !== planDate) {
+            throw new Error(`Date mismatch: requested ${planDate}, got ${returnedDate ?? 'none'}`);
           }
           const arrivals = parseHcmArrivalsHtml(html, planDate);
           days.push({ planDate, arrivals });
@@ -241,10 +241,13 @@ export async function runGmdDaily(options?: {
           : `Scheduled daily cron ${fromDate}..${toDate}`,
     );
 
-    const failed = collection.failedDays.length > 0 && collection.days.length === 0;
-    const detailSuffix = failureDetails.length ? ` (${failureDetails.join('; ')})` : '';
+    const failed = collection.failedDays.length > 0;
+    const detailsText = failureDetails.length
+      ? failureDetails.join('; ')
+      : collection.failedDays.join(', ');
+    const detailSuffix = detailsText ? ` (${detailsText})` : '';
     const summaryMsg = failed
-      ? `Không thể lấy dữ liệu kế hoạch tàu Cảng vụ TP.HCM – Vũng Tàu${detailSuffix}.`.slice(0, 240)
+      ? `Có ngày chưa lấy được dữ liệu Cảng vụ TP.HCM – Vũng Tàu${detailSuffix}.`.slice(0, 240)
       : `Đã đồng bộ ${fromDate} → ${toDate}: ${saved.arrivalsStored} tàu đến TP.HCM/Vũng Tàu (${saved.gemalinkStored} tàu Gemalink).`;
 
     const [done] = await sql`

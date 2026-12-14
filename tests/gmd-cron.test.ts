@@ -125,6 +125,64 @@ describe('GMD probe & prefetched Edge-fetch ingest', () => {
     // failed=true => !failed is false so next_run_at is NOT advanced
     expect(params).toContain(false);
   });
+
+  it('rejects HTML pages missing schedule date inputs instead of wiping stored arrivals as empty', async () => {
+    const softErrorHtml = '<!doctype html><html><body><h1>503 Maintenance</h1></body></html>';
+    const result = await runGmdDaily({
+      prefetched: {
+        pages: ['2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12'].map(day => ({
+          day,
+          html: softErrorHtml,
+        })),
+        fetchErrors: [],
+      },
+    });
+
+    expect(result).toEqual({
+      status: 'failed',
+      fromDate: '2026-12-09',
+      toDate: '2026-12-12',
+      daysSaved: 0,
+    });
+    const savedCollection = mock.saveHcmVtpRange.mock.calls[0][1];
+    expect(savedCollection.days).toEqual([]);
+    expect(savedCollection.failedDays).toEqual([
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+      '2026-12-12',
+    ]);
+  });
+
+  it('marks partial GMD failures as failed, preserves diagnostics, and keeps next_run_at due for retry', async () => {
+    const result = await runGmdDaily({
+      prefetched: {
+        pages: [
+          { day: '2026-12-12', html: sampleGmdHtml('2026-12-12') },
+          { day: '2026-12-11', html: sampleGmdHtml('2026-12-11') },
+        ],
+        fetchErrors: [
+          { day: '2026-12-10', error: 'TimeoutError' },
+          { day: '2026-12-09', error: 'HTTP 503' },
+        ],
+      },
+    });
+
+    expect(result).toEqual({
+      status: 'failed',
+      fromDate: '2026-12-09',
+      toDate: '2026-12-12',
+      daysSaved: 2,
+    });
+
+    const doneCall = mock.sql.mock.calls.find(([strings]) =>
+      (strings as TemplateStringsArray).join('?').includes('WITH done AS'),
+    );
+    const params = doneCall?.slice(1) ?? [];
+    expect(params.some(v => typeof v === 'string' && v.includes('TimeoutError'))).toBe(true);
+    expect(params).toContain('failed');
+    expect(params).toContain(false);
+  });
 });
 
 describe('GMD cron route GET ?probe=1 and POST', () => {

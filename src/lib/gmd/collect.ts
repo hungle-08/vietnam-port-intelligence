@@ -143,8 +143,8 @@ export async function collectHcmVtpRange(
           }
 
           const returnedDate = parseHcmScheduleDate(html);
-          if (returnedDate && returnedDate !== planDate) {
-            throw new Error(`Date mismatch: requested ${planDate}, got ${returnedDate}`);
+          if (!returnedDate || returnedDate !== planDate) {
+            throw new Error(`Date mismatch: requested ${planDate}, got ${returnedDate ?? 'none'}`);
           }
 
           const arrivals = parseHcmArrivalsHtml(html, planDate);
