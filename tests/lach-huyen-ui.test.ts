@@ -26,3 +26,18 @@ it('defaults to stacked columns and offers a line view in both languages',()=>{
   expect(buttons.eq(1).text()).toBe(line);expect(buttons.eq(1).attr('aria-pressed')).toBe('false');
  }
 });
+
+it('shows known-DWT shares alongside the missing-DWT warning note when some arrivals lack DWT',()=>{
+ const months=buildLachHuyenMonths(
+  [{period:'2026-12',days:14}],
+  [
+   {period:'2026-12',name:'HICT',calls:18,dwt:600,missingDwt:0},
+   {period:'2026-12',name:'HTIT',calls:14,dwt:400,missingDwt:2},
+  ],
+  '2026-12-14',
+ );
+ const $=load(renderToStaticMarkup(createElement(LachHuyenChart,{locale:'vi',months})));
+ expect($('.lh-stat-grid').text()).toContain('60%');
+ expect($('.lh-stat-grid').text()).toContain('40%');
+ expect($('.lh-warning').text()).toContain('chỉ tính trên các lượt đã có DWT');
+});

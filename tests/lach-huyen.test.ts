@@ -20,9 +20,14 @@ it('distinguishes actual zero from missing history and marks current or incomple
  const rows=buildLachHuyenMonths([{period:'2026-09',days:29},{period:'2026-10',days:16}],[],'2026-10-16');
  expect(rows.at(-1)).toMatchObject({status:'current',daysAvailable:16,daysExpected:31});expect(rows.at(-1)?.ports[0]).toMatchObject({calls:0,dwt:0,dwtShare:null});expect(rows.at(-2)?.status).toBe('partial');
 });
-it('keeps missing DWT explicit and leaves DWT shares blank when the denominator is incomplete',()=>{
+it('keeps missing DWT explicit and computes DWT shares from known DWT when totalDwt > 0',()=>{
  const rows=buildLachHuyenMonths([{period:'2026-10',days:16}],[{period:'2026-10',name:'HICT',calls:1,dwt:null,missingDwt:1},{period:'2026-10',name:'HTIT',calls:1,dwt:50,missingDwt:0}],'2026-10-16');
- expect(rows.at(-1)?.ports.every(p=>p.dwtShare===null)).toBe(true);expect(rows.at(-1)?.ports[0].callShare).toBe(50);
+ expect(rows.at(-1)?.ports.map(p=>p.dwtShare)).toEqual([0,100,0]);
+ expect(rows.at(-1)?.ports[0].missingDwt).toBe(1);
+ expect(rows.at(-1)?.ports[0].callShare).toBe(50);
+
+ const allMissing=buildLachHuyenMonths([{period:'2026-10',days:16}],[{period:'2026-10',name:'HICT',calls:1,dwt:null,missingDwt:1}],'2026-10-16');
+ expect(allMissing.at(-1)?.ports.every(p=>p.dwtShare===null)).toBe(true);
 });
 
 it('uses calendar-month coverage even when all days so far have been collected',()=>{

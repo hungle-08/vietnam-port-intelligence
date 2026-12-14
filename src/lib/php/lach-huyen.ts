@@ -19,8 +19,8 @@ export function buildLachHuyenMonths(coverage:{period:string;days:number}[],rows
   const date=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+i,1)),period=date.toISOString().slice(0,7),current=period===asOf.slice(0,7);
   const daysAvailable=coverage.find(c=>c.period===period)?.days??0,daysExpected=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();
   const ports=LACH_HUYEN_PORTS.map(p=>{const r=rows.find(r=>r.period===period&&r.name===p.sourceName);return {id:p.id,calls:daysAvailable?r?.calls??0:null,dwt:daysAvailable?(r?r.dwt:0):null,missingDwt:r?.missingDwt??0,dwtShare:null as number|null,callShare:null as number|null};});
-  const totalDwt=ports.reduce((s,p)=>s+(p.dwt??0),0),totalCalls=ports.reduce((s,p)=>s+(p.calls??0),0),missingDwt=ports.some(p=>p.missingDwt>0);
-  for(const p of ports){p.dwtShare=daysAvailable&&totalDwt>0&&!missingDwt?(p.dwt??0)/totalDwt*100:null;p.callShare=daysAvailable&&totalCalls>0?p.calls!/totalCalls*100:null;}
+  const totalDwt=ports.reduce((s,p)=>s+(p.dwt??0),0),totalCalls=ports.reduce((s,p)=>s+(p.calls??0),0);
+  for(const p of ports){p.dwtShare=daysAvailable&&totalDwt>0?(p.dwt??0)/totalDwt*100:null;p.callShare=daysAvailable&&totalCalls>0?p.calls!/totalCalls*100:null;}
   return {period,daysAvailable,daysExpected,status:!daysAvailable?'missing':current?'current':daysAvailable<daysExpected?'partial':'complete',ports};
  });
 }
