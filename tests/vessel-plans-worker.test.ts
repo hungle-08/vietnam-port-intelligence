@@ -125,6 +125,8 @@ describe('vessel-plans scheduled Cloudflare Worker', () => {
         );
       }
       if (url.startsWith('https://csdltau.cangvuhaiphong.gov.vn/pages/ship_plan.aspx')) {
+        expect(init?.redirect).toBe('manual');
+        expect(init?.cache).toBeUndefined();
         phpUpstreamUrls.push(url);
         const offset = new URL(url).searchParams.get('d');
         return new Response(`<html>php-offset-${offset}</html>`, { status: 200 });

@@ -244,8 +244,8 @@ async function runPhpEdgeJob(origin: string, secret: string): Promise<string> {
       try {
         const html = await fetchUpstreamTextWithRetry(url.toString(), {
           method: 'GET',
-          cache: 'no-store',
-          redirect: 'error',
+          headers: { 'Cache-Control': 'no-cache' },
+          redirect: 'manual',
         });
         pages.push({ day, html });
       } catch (err) {
